@@ -1226,7 +1226,7 @@ export class GameEngine {
           });
         }
         this.arena.triggerKillEffect(
-          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.arena.getSlotPosition(0),
           this.economy.equippedKillEffect
         );
         this.sfx.playSplatter();
@@ -1246,7 +1246,7 @@ export class GameEngine {
 
       if (enemiesAlive.length === 0) {
         this.arena.triggerKillEffect(
-          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.arena.getSlotPosition(0),
           this.economy.equippedKillEffect
         );
         this.sfx.playSplatter();
@@ -1276,7 +1276,7 @@ export class GameEngine {
             });
           }
           this.arena.triggerKillEffect(
-          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.arena.getSlotPosition(0),
           this.economy.equippedKillEffect
         );
         this.sfx.playSplatter();
@@ -1642,7 +1642,7 @@ export class GameEngine {
       });
     } else {
       this.arena.triggerKillEffect(
-          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.arena.getSlotPosition(0),
           this.economy.equippedKillEffect
         );
         this.sfx.playSplatter();
