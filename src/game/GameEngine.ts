@@ -1225,6 +1225,11 @@ export class GameEngine {
             }
           });
         }
+        this.arena.triggerKillEffect(
+          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.economy.equippedKillEffect
+        );
+        this.sfx.playSplatter();
         this.onMatchEnd?.({
           victory: false,
           title: 'SPLATTERED!',
@@ -1241,7 +1246,7 @@ export class GameEngine {
 
       if (enemiesAlive.length === 0) {
         this.arena.triggerKillEffect(
-          this.arena.getSlotPosition(this.classic.selectedTargetSlot ?? 0),
+          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
           this.economy.equippedKillEffect
         );
         this.sfx.playSplatter();
@@ -1270,7 +1275,12 @@ export class GameEngine {
               }
             });
           }
-          this.onMatchEnd?.({
+          this.arena.triggerKillEffect(
+          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.economy.equippedKillEffect
+        );
+        this.sfx.playSplatter();
+        this.onMatchEnd?.({
             victory: true,
             title: 'VICTORY!',
             detail: 'All opposing slots eliminated! +100 Match Bonus.',
@@ -1631,7 +1641,12 @@ export class GameEngine {
         canSecondChance: false
       });
     } else {
-      this.onMatchEnd?.({
+      this.arena.triggerKillEffect(
+          this.arena.getSlotPosition(this.selectedTargetSlot ?? 0),
+          this.economy.equippedKillEffect
+        );
+        this.sfx.playSplatter();
+        this.onMatchEnd?.({
         victory: true,
         title: 'TIME UP — DRAW / SURVIVED!',
         detail: 'Match clock reached 00:00.',
