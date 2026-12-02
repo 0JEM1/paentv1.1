@@ -134,6 +134,14 @@ export class GameEngine {
     return code;
   }
 
+  private mirrorClassicSlot(slotId: number): number {
+    if (!this.classic || this.classic.slots.length === 0) return slotId;
+    const total = this.classic.slots.length;
+    const half = Math.floor(total / 2);
+    if (half <= 0) return slotId;
+    return (slotId + half) % total;
+  }
+
   private handleRoomMessage(msg: RoomMessage): void {
     if (!msg || msg.code !== this.customRoom.code) return;
 
@@ -176,8 +184,8 @@ export class GameEngine {
       ) {
         this.pendingRemoteClassicMoves.set(sender, {
           round: typeof data.round === 'number' ? data.round : this.roundNumber,
-          hideSlotId: data.hideSlotId,
-          targetSlotId: data.targetSlotId
+          hideSlotId: this.mirrorClassicSlot(data.hideSlotId),
+          targetSlotId: this.mirrorClassicSlot(data.targetSlotId)
         });
         if (this.localMoveSubmittedForRound && this.resolving && this.mode === 'classic') {
           this.tryFinalizeOnlineClassicTurn();
