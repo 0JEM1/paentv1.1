@@ -1,5 +1,4 @@
-import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+﻿import * as THREE from 'three';
 import { KillEffectItem } from '../game/Economy';
 
 export interface SlotVisualConfig {
@@ -39,7 +38,7 @@ interface ActiveKillBurst {
 export class Arena3D {
   public scene: THREE.Scene;
   public camera: THREE.PerspectiveCamera;
-  private renderer: WebGPURenderer;
+  private renderer: THREE.WebGLRenderer;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
 
@@ -78,7 +77,7 @@ export class Arena3D {
     this.camera.position.copy(this.defaultCamPos);
     this.camera.lookAt(this.currentLookAt);
 
-    this.renderer = new WebGPURenderer({ canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;

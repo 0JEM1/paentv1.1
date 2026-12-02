@@ -1,4 +1,4 @@
-import { COSMETICS, KILL_EFFECTS, MARKER_SKINS, ROULETTE_DLC_COST } from '../game/Economy';
+﻿import { COSMETICS, KILL_EFFECTS, MARKER_SKINS, ROULETTE_DLC_COST } from '../game/Economy';
 import { ClassicSubmode } from '../game/ClassicMode';
 import { CustomPresetType, EngineSnapshot, GameEngine } from '../game/GameEngine';
 
@@ -27,7 +27,7 @@ export class HUD {
   private authMode: 'login' | 'register' = 'login';
   private notice: string | null = null;
   private customTab: 'teams' | 'ffa' = 'teams';
-  private customPreset: CustomPresetType = '2v2';
+  private customPreset: CustomPresetType = '1v1';
   private endOverlay: {
     victory: boolean;
     title: string;
@@ -79,7 +79,7 @@ export class HUD {
       <div class="nav-bar">
         ${
           backTo
-            ? `<button id="btn-back" class="btn-back" data-to="${backTo}">← Back</button>`
+            ? `<button id="btn-back" class="btn-back" data-to="${backTo}">â† Back</button>`
             : `<span></span>`
         }
         ${crumb ? `<span class="crumb">${crumb}</span>` : ''}
@@ -91,7 +91,7 @@ export class HUD {
     return `
       ${this.renderHeaderBar(backTo, backTo ? 'Settings / Account' : 'Account Login')}
       <h2>${this.authMode === 'login' ? 'Sign In' : 'Create Account'}</h2>
-      <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? '• Saved Account' : '• Guest'}</p>
+      <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? 'â€¢ Saved Account' : 'â€¢ Guest'}</p>
 
       <div class="seg-row">
         <button id="auth-tab-login" class="seg-btn ${this.authMode === 'login' ? 'active' : ''}">Sign In</button>
@@ -121,7 +121,7 @@ export class HUD {
       content = this.renderAuthView(snap);
     } else if (this.screen === 'main') {
       content = `
-        <h1 class="title">Pænt</h1>
+        <h1 class="title">PÃ¦nt</h1>
         <p class="subtitle">Signed in as <strong>${snap.displayName}</strong></p>
         <div class="main-grid">
           <button id="nav-play" class="tile tile-primary">
@@ -130,11 +130,11 @@ export class HUD {
           </button>
           <button id="nav-customize" class="tile">
             <strong>Customize</strong>
-            <span>Character • Weapon • Effects</span>
+            <span>Character â€¢ Weapon â€¢ Effects</span>
           </button>
           <button id="nav-settings" class="tile">
             <strong>Settings</strong>
-            <span>Account • Store • Audio • Help</span>
+            <span>Account â€¢ Store â€¢ Audio â€¢ Help</span>
           </button>
           <button id="nav-board" class="tile">
             <strong>Board</strong>
@@ -176,8 +176,8 @@ export class HUD {
             <span>Room: <strong class="room-code">${snap.roomCode}</strong></span>
             <span class="room-peer">${
               snap.customRoom.guestConnected
-                ? `🟢 Connected (${snap.customRoom.guestName ?? 'Friend'})`
-                : '🟡 Ready for Friend'
+                ? `ðŸŸ¢ Connected (${snap.customRoom.guestName ?? 'Friend'})`
+                : 'ðŸŸ¡ Ready for Friend'
             }</span>
           </div>
           <div class="row">
@@ -200,7 +200,7 @@ export class HUD {
           this.customTab === 'teams'
             ? `
               <div class="seg-row">
-                <button class="seg-btn btn-preset ${this.customPreset === '2v2' ? 'active' : ''}" data-preset="2v2">2v2</button>
+                <button class="seg-btn btn-preset ${this.customPreset === '1v1' ? 'active' : ''}" data-preset="1v1">1v1</button>`r`n                <button class="seg-btn btn-preset ${this.customPreset === '2v2' ? 'active' : ''}" data-preset="2v2">2v2</button>
                 <button class="seg-btn btn-preset ${this.customPreset === '2v2v2' ? 'active' : ''}" data-preset="2v2v2">2v2v2</button>
                 <button class="seg-btn btn-preset ${this.customPreset === '4v4' ? 'active' : ''}" data-preset="4v4">4v4</button>
               </div>
@@ -211,7 +211,7 @@ export class HUD {
                 ${
                   rouletteUnlocked
                     ? `<button class="seg-btn btn-preset ${this.customPreset === 'roulette_dlc' ? 'active' : ''}" data-preset="roulette_dlc">Russian Roulette</button>`
-                    : `<button id="btn-open-dlc-store" class="seg-btn locked">🔒 Russian Roulette (Store)</button>`
+                    : `<button id="btn-open-dlc-store" class="seg-btn locked">ðŸ”’ Russian Roulette (Store)</button>`
                 }
               </div>
             `
@@ -241,7 +241,7 @@ export class HUD {
               <small>${c.type === 'skin' ? 'Player Jersey Color' : 'Tire Stack Stripe'}</small>
             </div>
             <button class="btn-chip btn-cosmetic" data-cid="${c.id}">
-              ${owned ? 'Apply' : `🪙 ${c.cost}`}
+              ${owned ? 'Apply' : `ðŸª™ ${c.cost}`}
             </button>
           </div>
         `;
@@ -262,7 +262,7 @@ export class HUD {
               <small>${m.description}</small>
             </div>
             <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
-              ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
+              ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${m.cost}`}
             </button>
           </div>
         `;
@@ -283,9 +283,9 @@ export class HUD {
               <small>${k.description}</small>
             </div>
             <div class="row-tight">
-              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
+              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">ðŸ‘ Preview</button>
               <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
-                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${k.cost}`}
               </button>
             </div>
           </div>
@@ -318,7 +318,7 @@ export class HUD {
             <small>Unlocks Russian Roulette under Play &rarr; Customs &rarr; FFA.</small>
           </div>
           <button id="btn-buy-roulette-dlc" class="btn-chip ${snap.unlockedRouletteDlc ? 'equipped' : ''}">
-            ${snap.unlockedRouletteDlc ? 'Unlocked' : `🪙 ${ROULETTE_DLC_COST}`}
+            ${snap.unlockedRouletteDlc ? 'Unlocked' : `ðŸª™ ${ROULETTE_DLC_COST}`}
           </button>
         </div>
       `;
@@ -331,7 +331,7 @@ export class HUD {
             <div class="item-row ${m.isSpecial ? 'special' : ''}">
               <div><strong>${m.name}</strong><small>${m.description}</small></div>
               <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
-                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${m.cost}`}
               </button>
             </div>
           `;
@@ -346,9 +346,9 @@ export class HUD {
             <div class="item-row ${k.isSpecial ? 'special' : ''}">
               <div><strong>${k.name}</strong><small>${k.description}</small></div>
               <div class="row-tight">
-                <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
+                <button class="btn-preview btn-fx-preview" data-fid="${k.id}">ðŸ‘ Preview</button>
                 <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
-                  ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
+                  ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${k.cost}`}
                 </button>
               </div>
             </div>
@@ -411,7 +411,7 @@ export class HUD {
         .join('');
       content = `
         ${this.renderHeaderBar('main', 'Board')}
-        <h2>Board — Survival Campaign</h2>
+        <h2>Board â€” Survival Campaign</h2>
         <ul class="board-list">${rows}</ul>
       `;
     }
@@ -419,11 +419,11 @@ export class HUD {
     this.root.innerHTML = `
       <div class="shell">
         <header class="top-bar">
-          <div class="brand">PÆNT <span class="ver">v1.1</span></div>
+          <div class="brand">PÃ†NT <span class="ver">v1.1</span></div>
           <div class="top-badges">
-            <span class="pill">👤 ${snap.displayName}</span>
-            <span class="pill gold">🪙 ${snap.coins}</span>
-            <button id="btn-mute-top" class="icon-btn">${this.engine.sfx.muted ? '🔇' : '🔊'}</button>
+            <span class="pill">ðŸ‘¤ ${snap.displayName}</span>
+            <span class="pill gold">ðŸª™ ${snap.coins}</span>
+            <button id="btn-mute-top" class="icon-btn">${this.engine.sfx.muted ? 'ðŸ”‡' : 'ðŸ”Š'}</button>
           </div>
         </header>
 
@@ -443,8 +443,8 @@ export class HUD {
       Math.min(100, (snap.phaseSecondsLeft / snap.phaseDuration) * 100)
     );
     const heartsStr =
-      '❤️'.repeat(snap.hearts) +
-      '🖤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
+      'â¤ï¸'.repeat(snap.hearts) +
+      'ðŸ–¤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
 
     const leftControls =
       snap.screen === 'classic'
@@ -453,10 +453,10 @@ export class HUD {
             <div class="panel-label">Tap 3D Tires or Toggle:</div>
             <div class="row">
               <button id="btn-mode-hide" class="ctrl-btn ${snap.classicSelectMode === 'hide' ? 'active-green' : ''}">
-                🛡️ Hide (#${snap.selectedHideSlot + 1})
+                ðŸ›¡ï¸ Hide (#${snap.selectedHideSlot + 1})
               </button>
               <button id="btn-mode-shoot" class="ctrl-btn ${snap.classicSelectMode === 'shoot' ? 'active-red' : ''}">
-                🎯 Aim (#${snap.selectedTargetSlot + 1})
+                ðŸŽ¯ Aim (#${snap.selectedTargetSlot + 1})
               </button>
             </div>
           </div>
@@ -472,9 +472,9 @@ export class HUD {
           <div class="hud-panel bottom-left">
             <div class="panel-label">Slot #${snap.rrSlotId + 1} (${snap.rrRole.toUpperCase()}):</div>
             <div class="row">
-              <button id="btn-rr-left" class="ctrl-btn ${snap.rrPendingMove === 'left' ? 'active-green' : ''}">⬅ Left</button>
-              <button id="btn-rr-stay" class="ctrl-btn ${snap.rrPendingMove === 'stay' ? 'active-green' : ''}">⏹ Stay</button>
-              <button id="btn-rr-right" class="ctrl-btn ${snap.rrPendingMove === 'right' ? 'active-green' : ''}">Right ➡</button>
+              <button id="btn-rr-left" class="ctrl-btn ${snap.rrPendingMove === 'left' ? 'active-green' : ''}">â¬… Left</button>
+              <button id="btn-rr-stay" class="ctrl-btn ${snap.rrPendingMove === 'stay' ? 'active-green' : ''}">â¹ Stay</button>
+              <button id="btn-rr-right" class="ctrl-btn ${snap.rrPendingMove === 'right' ? 'active-green' : ''}">Right âž¡</button>
             </div>
           </div>
         `;
@@ -484,8 +484,8 @@ export class HUD {
         ? `
           <div class="row">
             <button id="btn-cycle-ally" class="ctrl-btn">Target Ally</button>
-            <button id="btn-use-shield" class="ctrl-btn" ${snap.rrShieldsLeft <= 0 ? 'disabled' : ''}>🛡️ Shield (${snap.rrShieldsLeft})</button>
-            <button id="btn-use-heal" class="ctrl-btn" ${snap.rrHealsLeft <= 0 ? 'disabled' : ''}>💚 Heal (${snap.rrHealsLeft})</button>
+            <button id="btn-use-shield" class="ctrl-btn" ${snap.rrShieldsLeft <= 0 ? 'disabled' : ''}>ðŸ›¡ï¸ Shield (${snap.rrShieldsLeft})</button>
+            <button id="btn-use-heal" class="ctrl-btn" ${snap.rrHealsLeft <= 0 ? 'disabled' : ''}>ðŸ’š Heal (${snap.rrHealsLeft})</button>
           </div>
         `
         : '';
@@ -496,7 +496,7 @@ export class HUD {
           <div class="modal-card">
             <h2>${this.endOverlay.title}</h2>
             <p>${this.endOverlay.detail}</p>
-            <p class="gold">Coins Earned: 🪙 +${this.endOverlay.coinsEarned}</p>
+            <p class="gold">Coins Earned: ðŸª™ +${this.endOverlay.coinsEarned}</p>
             <div class="row" style="margin-top:12px;">
               ${
                 this.endOverlay.canSecondChance
@@ -514,17 +514,17 @@ export class HUD {
       <div class="hud-shell">
         <div class="hud-top">
           <div class="hud-top-row">
-            <button id="btn-exit-match" class="icon-btn">← Exit</button>
-            <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">⏱ ${this.formatClock(snap.matchSecondsLeft)}</span>
+            <button id="btn-exit-match" class="icon-btn">â† Exit</button>
+            <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">â± ${this.formatClock(snap.matchSecondsLeft)}</span>
             <span class="pill">${heartsStr}</span>
-            <span class="pill gold">🪙 ${snap.coins}</span>
+            <span class="pill gold">ðŸª™ ${snap.coins}</span>
             <span class="pill">Room ${snap.roomCode}</span>
           </div>
           <div class="phase-track">
             <div class="phase-fill" style="width:${pct}%"></div>
           </div>
           <div class="banner-strip">
-            R${snap.roundNumber} • ${snap.phaseSecondsLeft}s • ${snap.bannerText}
+            R${snap.roundNumber} â€¢ ${snap.phaseSecondsLeft}s â€¢ ${snap.bannerText}
           </div>
         </div>
 
@@ -533,7 +533,7 @@ export class HUD {
         <div class="hud-panel bottom-right">
           ${healerButtons}
           <button id="btn-lock-in" class="btn-lock">
-            ${snap.screen === 'roulette' && snap.rrRole === 'shooter' ? '🔥 FIRE SHOT' : '🔒 LOCK IN'}
+            ${snap.screen === 'roulette' && snap.rrRole === 'shooter' ? 'ðŸ”¥ FIRE SHOT' : 'ðŸ”’ LOCK IN'}
           </button>
         </div>
 
@@ -564,7 +564,7 @@ export class HUD {
     // Play -> Solo & Customs
     document.getElementById('nav-play-solo')?.addEventListener('click', () => this.go('play_solo'));
     document.getElementById('nav-play-customs')?.addEventListener('click', () => {
-      this.customPreset = this.customTab === 'teams' ? '2v2' : 'ffa8';
+      this.customPreset = this.customTab === 'teams' ? '1v1' : 'ffa8';
       this.go('play_customs');
     });
 
@@ -604,8 +604,8 @@ export class HUD {
 
     document.getElementById('ctab-teams')?.addEventListener('click', () => {
       this.customTab = 'teams';
-      this.customPreset = '2v2';
-      this.engine.setCustomRoomPreset('2v2');
+      this.customPreset = '1v1';
+      this.engine.setCustomRoomPreset('1v1');
       this.go('play_customs');
     });
 

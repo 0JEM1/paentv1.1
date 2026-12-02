@@ -16,6 +16,8 @@ export interface CustomRoomState {
   preset: CustomPresetType;
   guestConnected: boolean;
   guestName: string | null;
+  members: string[];
+  memberCount: number;
 }
 
 export interface EngineSnapshot {
@@ -105,7 +107,9 @@ export class GameEngine {
       hostName: this.economy.displayName,
       preset: '2v2',
       guestConnected: false,
-      guestName: null
+      guestName: null,
+      members: [this.economy.displayName],
+      memberCount: 1
     };
 
     this.roomClient.connect((msg) => this.handleRoomMessage(msg));
@@ -128,15 +132,20 @@ export class GameEngine {
 
     if (msg.type === 'room_state') {
       const payload = (msg.payload ?? {}) as { peers?: string[]; count?: number };
-      const peers = Array.isArray(payload.peers) ? payload.peers : [];
-      const otherPlayers = peers.filter((name) => name && name !== this.economy.displayName);
+      const peers = Array.isArray(payload.peers) ? payload.peers.filter(Boolean) : [this.economy.displayName];
+      const otherPlayers = peers.filter((name) => name !== this.economy.displayName);
+
+      this.customRoom.members = peers.length > 0 ? peers : [this.economy.displayName];
+      this.customRoom.memberCount = Math.max(payload.count ?? peers.length, this.customRoom.members.length);
 
       if (otherPlayers.length > 0) {
         this.customRoom.guestConnected = true;
         this.customRoom.guestName = otherPlayers[0];
-      } else if ((payload.count ?? 0) <= 1) {
+      } else {
         this.customRoom.guestConnected = false;
-        this.customRoom.guestName = null;
+    this.customRoom.guestName = null;
+    this.customRoom.members = [this.economy.displayName];
+    this.customRoom.memberCount = 1;
       }
 
       if (msg.preset) {
@@ -158,7 +167,9 @@ export class GameEngine {
       hostName: this.economy.displayName,
       preset,
       guestConnected: false,
-      guestName: null
+      guestName: null,
+      members: [this.economy.displayName],
+      memberCount: 1
     };
     this.roomClient.send({
       type: 'create_room',
@@ -190,6 +201,8 @@ export class GameEngine {
     this.customRoom.code = clean;
     this.customRoom.guestConnected = false;
     this.customRoom.guestName = null;
+    this.customRoom.members = [this.economy.displayName];
+    this.customRoom.memberCount = 1;
     this.roomClient.send({
       type: 'join_room',
       code: clean,
@@ -1068,3 +1081,4 @@ export class GameEngine {
     this.onStateChange?.(this.getSnapshot());
   }
 }
+
