@@ -586,12 +586,12 @@ button, select, input {
   }
 }
 .panel.panel-wide {
-  max-width: min(920px, 96vw);
+  max-width: min(980px, 96vw);
 }
 
 .cust-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.9fr);
+  grid-template-columns: minmax(340px, 1.45fr) minmax(250px, 0.85fr);
   gap: 16px;
   align-items: start;
 }
@@ -600,31 +600,33 @@ button, select, input {
   min-width: 0;
 }
 
-.panel.panel-wide .scroll-list {
-  max-height: 230px;
+.panel.panel-wide .fx-scroll-list {
+  max-height: 320px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 4px;
 }
 
 .panel.panel-wide .item-row {
-  flex-wrap: wrap;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px;
 }
 
-.panel.panel-wide .item-row > div:first-child {
-  flex: 1 1 210px;
+.panel.panel-wide .fx-info {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.panel.panel-wide .item-row strong {
+.panel.panel-wide .fx-info strong {
   display: block;
   font-size: 0.96rem;
   line-height: 1.25;
 }
 
-.panel.panel-wide .item-row small {
+.panel.panel-wide .fx-info small {
   display: block;
   margin-top: 3px;
   font-size: 0.8rem;
@@ -632,13 +634,15 @@ button, select, input {
   color: #94a3b8;
 }
 
-.panel.panel-wide .row-tight {
+.panel.panel-wide .fx-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
-  gap: 6px;
 }
 
 .cust-preview-stage {
-  background: rgba(10, 16, 32, 0.94);
+  background: rgba(10, 16, 32, 0.95);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 14px;
@@ -805,7 +809,7 @@ button, select, input {
   100% { transform: scale(2.8); opacity: 0; }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 820px) {
   .cust-split {
     grid-template-columns: 1fr;
   }

@@ -196,7 +196,7 @@ export class HUD {
           </button>
           <button id="nav-customize" class="tile">
             <strong>Customize</strong>
-            <span>Weapon &amp; Trail • Kill Effects</span>
+            <span>Kill Effects</span>
           </button>
           <button id="nav-settings" class="tile">
             <strong>Settings</strong>
@@ -339,12 +339,32 @@ export class HUD {
         `;
       }
     } else if (this.screen === 'customize') {
+      const list = KILL_EFFECTS.map((k) => {
+        const owned = this.engine.economy.unlockedKillEffects.includes(k.id);
+        const equipped = this.engine.economy.equippedKillEffect.id === k.id;
+        return `
+          <div class="item-row ${k.isSpecial ? 'special' : ''}">
+            <div class="fx-info">
+              <strong>${k.name}</strong>
+              <small>${k.description}</small>
+            </div>
+            <div class="row-tight fx-actions">
+              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
+              <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
       content = `
-        ${this.renderHeaderBar('main', 'Customize')}
-        <h2>Customize</h2>
-        <div class="stack">
-          <button id="nav-cust-weapon" class="btn-secondary">Weapon & Shot Trail</button>
-          <button id="nav-cust-effects" class="btn-secondary">Kill Effects</button>
+        ${this.renderHeaderBar('main', 'Customize / Kill Effects')}
+        <h2>Kill Effects</h2>
+        <div class="cust-split">
+          <div class="cust-list-col">
+            <div class="scroll-list fx-scroll-list">${list}</div>
+          </div>
+          ${this.renderSidePreviewStage()}
         </div>
       `;
     } else if (this.screen === 'customize_weapon') {
