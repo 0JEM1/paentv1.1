@@ -1187,7 +1187,8 @@ export class GameEngine {
         if (this.classicSubmode === 'survival') {
           this.classic.spawnNextSurvivalWave();
           this.renderClassicArena();
-          this.bannerText = `WAVE ${this.classic.survivalWave} STARTED! (Enemy Hearts: ${this.classic.combatants.filter((c) => c.team !== 'blue').reduce((s, c) => s + Math.max(0, c.hearts), 0)})`;
+          const waveEnemyHearts = this.classic.combatants.filter((c) => c.id !== 'you').reduce((s, c) => s + Math.max(0, c.hearts), 0);
+          this.bannerText = `WAVE ${this.classic.survivalWave} STARTED! (Enemy Hearts: ${waveEnemyHearts})`;
           this.phaseSecondsLeft = this.phaseDuration;
           this.emit();
           return;
