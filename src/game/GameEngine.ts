@@ -1235,6 +1235,37 @@ export class GameEngine {
     this.emit();
   }
 
+  private applyFallbackClassicPlacement(): void {
+    if (!this.classic) return;
+    const me = this.classic.combatants.find((c) => c.id === 'you');
+    if (!me) return;
+
+    const mySlots = this.classic.slots.filter((s) => s.ownerTeam === me.team && s.active);
+    const currentHide = this.classic.slots[me.hideSlotId];
+    if (!currentHide || !currentHide.active) {
+      const preferredHide = this.classic.slots[0];
+      if (preferredHide && preferredHide.active && preferredHide.ownerTeam === me.team) {
+        me.hideSlotId = preferredHide.id;
+      } else if (mySlots.length > 0) {
+        me.hideSlotId = mySlots[0].id;
+      }
+    }
+
+    const enemySlots = this.classic.slots.filter((s) => s.ownerTeam !== me.team && s.active);
+    const currentAim = this.classic.slots[me.targetSlotId];
+    if (!currentAim || !currentAim.active) {
+      const slot4 = this.classic.slots[3];
+      const slot5 = this.classic.slots[4];
+      if (slot4 && slot4.active && slot4.ownerTeam !== me.team) {
+        me.targetSlotId = slot4.id;
+      } else if (slot5 && slot5.active && slot5.ownerTeam !== me.team) {
+        me.targetSlotId = slot5.id;
+      } else if (enemySlots.length > 0) {
+        me.targetSlotId = enemySlots[0].id;
+      }
+    }
+  }
+
   private startTimer(): void {
     this.stopTimer();
     this.tickHandle = window.setInterval(() => {
@@ -1254,7 +1285,14 @@ export class GameEngine {
         return;
       }
 
+      if (this.phaseSecondsLeft <= 1 && !this.localMoveSubmittedForRound && this.mode === 'classic') {
+        this.applyFallbackClassicPlacement();
+      }
+
       if (this.phaseSecondsLeft === 0) {
+        if (this.mode === 'classic' && !this.localMoveSubmittedForRound) {
+          this.applyFallbackClassicPlacement();
+        }
         this.lockInTurn();
         return;
       }

@@ -159,7 +159,6 @@ export class HUD {
         <h2>Solo (Offline)</h2>
         <p class="subtitle">Play solo against AI bots.</p>
         <div class="stack">
-          <button class="btn-primary btn-solo" data-mode="1v1">1v1</button>
           <button class="btn-secondary btn-solo" data-mode="survival">Survival Campaign</button>
           <button class="btn-secondary btn-solo" data-mode="2v2">2v2</button>
         </div>
@@ -395,7 +394,7 @@ export class HUD {
         ${this.renderHeaderBar('settings', 'Settings / Help')}
         <h2>Help</h2>
         <div class="info-box">
-          <p><strong>Solo:</strong> Offline bot matches (1v1, Survival Campaign, 2v2).</p>
+          <p><strong>Solo:</strong> Offline bot matches (Survival Campaign, 2v2).</p>
           <p><strong>Customs:</strong> Create or join a 4-character room code to test with a friend. Buy Russian Roulette in <em>Settings &rarr; Store</em> to play it under <em>FFA</em>.</p>
           <p><strong>Arena:</strong> Tap friendly cover to hide, tap enemy cover to aim, and press <em>Lock In</em>.</p>
         </div>
