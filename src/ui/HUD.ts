@@ -268,7 +268,6 @@ export class HUD {
             <button id="cvis-private" class="seg-btn ${this.customVisibility === 'private' ? 'active' : ''}">Private</button>
           </div>
           ${this.customVisibility === 'private'
-            ? `<div class="join-row"><input id="room-pass-input" class="field" type="password" placeholder="Set room password" value="${this.customPassword}" /></div>`
             : ''}
           <div class="seg-row">
             <button id="ctab-teams" class="seg-btn ${this.customTab === 'teams' ? 'active' : ''}">Teams</button>
