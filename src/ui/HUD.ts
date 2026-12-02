@@ -65,6 +65,9 @@ export class HUD {
 
   private go(next: MenuScreen): void {
     this.notice = null;
+    if (next === 'play_customs') {
+      this.customSubView = 'hub';
+    }
     this.screen = next;
     this.engine.sfx.playClick();
     this.render(this.engine.getSnapshot());
@@ -500,6 +503,14 @@ export class HUD {
     const heartsStr =
       '❤️'.repeat(snap.hearts) +
       '🖤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
+    const enemyHeartsBadge =
+      snap.screen === 'classic' && snap.enemyMaxHearts > 0
+        ? `<span class="pill">🎯 Enemy: ${snap.enemyHearts}/${snap.enemyMaxHearts} ❤️</span>`
+        : '';
+    const waveBadge =
+      snap.screen === 'classic' && snap.classicSubmode === 'survival'
+        ? `<span class="pill">🌊 Wave ${snap.survivalWave}</span>`
+        : '';
 
     const leftControls =
       snap.screen === 'classic'
@@ -573,6 +584,8 @@ export class HUD {
             ${!snap.isOnlineMatch ? `<button id="btn-pause-match" class="icon-btn">${snap.isPaused ? '▶ Resume' : '⏸ Pause'}</button>` : ''}
             <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">⏱ ${this.formatClock(snap.matchSecondsLeft)}</span>
             <span class="pill">${heartsStr}</span>
+            ${enemyHeartsBadge}
+            ${waveBadge}
             <span class="pill gold">🪙 ${snap.coins}</span>
             <span class="pill">Room ${snap.roomCode}</span>
           </div>

@@ -57,6 +57,8 @@ export interface EngineSnapshot {
   bannerText: string;
   hearts: number;
   maxHearts: number;
+  enemyHearts: number;
+  enemyMaxHearts: number;
   coins: number;
   unlockedRouletteDlc: boolean;
   classicSubmode: ClassicSubmode;
@@ -1185,7 +1187,7 @@ export class GameEngine {
         if (this.classicSubmode === 'survival') {
           this.classic.spawnNextSurvivalWave();
           this.renderClassicArena();
-          this.bannerText = `WAVE ${this.classic.survivalWave} INCOMING!`;
+          this.bannerText = `WAVE ${this.classic.survivalWave} STARTED! (Enemy Hearts: ${this.classic.combatants.filter((c) => c.team !== 'blue').reduce((s, c) => s + Math.max(0, c.hearts), 0)})`;
           this.phaseSecondsLeft = this.phaseDuration;
           this.emit();
           return;
@@ -1586,6 +1588,11 @@ export class GameEngine {
 
   public getSnapshot(): EngineSnapshot {
     const meClassic = this.classic?.combatants.find((c) => c.id === 'you');
+    const enemyCombatants = this.classic
+      ? this.classic.combatants.filter((c) => c.team !== (meClassic?.team ?? 'blue'))
+      : [];
+    const totalEnemyHearts = enemyCombatants.reduce((sum, c) => sum + Math.max(0, c.hearts), 0);
+    const totalEnemyMaxHearts = enemyCombatants.reduce((sum, c) => sum + Math.max(1, c.maxHearts), 0);
     const meRR = this.rr?.players[0];
 
     return {
@@ -1605,6 +1612,8 @@ export class GameEngine {
       bannerText: this.bannerText,
       hearts: meClassic ? meClassic.hearts : meRR ? meRR.hearts : 3,
       maxHearts: meClassic ? meClassic.maxHearts : meRR ? meRR.maxHearts : 3,
+      enemyHearts: this.classic ? totalEnemyHearts : 0,
+      enemyMaxHearts: this.classic ? totalEnemyMaxHearts : 0,
       coins: this.economy.coins,
       unlockedRouletteDlc: this.economy.unlockedRouletteDlc,
       classicSubmode: this.classicSubmode,
