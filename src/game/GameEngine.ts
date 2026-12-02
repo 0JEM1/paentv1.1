@@ -350,7 +350,8 @@ export class GameEngine {
     if (submode !== this.customRoom.preset) {
       this.onlineCustomMatch = false;
     }
-    this.pendingRemoteMove = null;
+    this.pendingRemoteClassicMoves.clear();
+    this.pendingRemoteRouletteMoves.clear();
     this.localMoveSubmittedForRound = false;
     if (submode !== this.customRoom.preset) {
       this.onlineCustomMatch = false;
