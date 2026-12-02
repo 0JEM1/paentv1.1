@@ -371,8 +371,8 @@ export class GameEngine {
     this.classicSelectMode = 'shoot';
     this.bannerText =
       submode === 'survival'
-        ? `Wave 1 (${this.economy.displayName}) â€” Survive & Build Streaks!`
-        : `${submode.toUpperCase()} â€” Pick Cover & Target Slot!`;
+        ? `Wave 1 (${this.economy.displayName}) — Survive & Build Streaks!`
+        : `${submode.toUpperCase()} — Pick Cover & Target Slot!`;
 
     this.renderClassicArena();
     this.startTimer();
@@ -408,7 +408,7 @@ export class GameEngine {
       (p) => p.id !== 'you' && p.role !== 'shooter'
     );
     this.rrSelectedAllyId = firstAlly ? firstAlly.id : null;
-    this.bannerText = `Russian Roulette â€” Role: ${me.role.toUpperCase()}`;
+    this.bannerText = `Russian Roulette — Role: ${me.role.toUpperCase()}`;
 
     this.renderRouletteArena();
     this.startTimer();
@@ -1014,7 +1014,7 @@ export class GameEngine {
         healer.healTargetPlayerId = null;
       }
       if (this.rr.checkHealerDemotion(healer) && healer.isHuman) {
-        this.bannerText = 'All heals & shield spent â€” Demoted to Civilian!';
+        this.bannerText = 'All heals & shield spent — Demoted to Civilian!';
       }
     }
 
@@ -1058,7 +1058,7 @@ export class GameEngine {
           victory: humanWon,
           title: humanWon ? 'SHOOTER MISSED FINAL SHOT!' : 'GAMBLE FAILED!',
           detail:
-            'Sudden Death Final Shot hit an empty tire stack â€” Shooter loses instantly!',
+            'Sudden Death Final Shot hit an empty tire stack — Shooter loses instantly!',
           coinsEarned: coinsWon,
           canSecondChance: false
         });
@@ -1199,8 +1199,8 @@ export class GameEngine {
       this.onMatchEnd?.({
         victory: hidersWon,
         title: hidersWon
-          ? 'TIME EXPIRED â€” HIDERS WIN!'
-          : 'TIME EXPIRED â€” SHOOTER LOSES!',
+          ? 'TIME EXPIRED — HIDERS WIN!'
+          : 'TIME EXPIRED — SHOOTER LOSES!',
         detail: 'Hiders survived the full circular arena clock.',
         coinsEarned: hidersWon ? 120 : 0,
         canSecondChance: false
@@ -1208,7 +1208,7 @@ export class GameEngine {
     } else {
       this.onMatchEnd?.({
         victory: true,
-        title: 'TIME UP â€” DRAW / SURVIVED!',
+        title: 'TIME UP — DRAW / SURVIVED!',
         detail: 'Match clock reached 00:00.',
         coinsEarned: 50,
         canSecondChance: false

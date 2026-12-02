@@ -408,7 +408,7 @@ export class HUD {
         .join('');
       content = `
         ${this.renderHeaderBar('main', 'Board')}
-        <h2>Board â€” Survival Campaign</h2>
+        <h2>Board — Survival Campaign</h2>
         <ul class="board-list">${rows}</ul>
       `;
     }
