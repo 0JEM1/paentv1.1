@@ -87,19 +87,20 @@ export class HUD {
       return `
         <aside class="cust-preview-stage empty">
           <div class="cust-preview-head">
-            <strong>Live Preview</strong>
-            <span class="cust-preview-badge">Select an item</span>
+            <strong>Kill Effect Preview</strong>
+            <span class="cust-preview-badge">Select an effect</span>
           </div>
           <div class="cust-preview-canvas">
-            <div class="cust-preview-placeholder">Click <strong>👁 Preview</strong> on any marker, shot trail, or kill effect to inspect it right beside the list.</div>
+            <div class="cust-preview-placeholder">Click <strong>👁 Preview</strong> on any kill effect to see its burst animation here.</div>
           </div>
         </aside>
       `;
     }
 
     const p = this.previewPopup;
+    const modeClass = `kfx-${p.styleMode}`;
     return `
-      <aside class="cust-preview-stage active" data-preview-kind="${p.kind}" data-preview-style="${p.styleMode}" style="--p-color:${p.colorHex};--p-sec:${p.secondaryHex ?? p.colorHex};">
+      <aside class="cust-preview-stage active ${modeClass}" data-preview-style="${p.styleMode}" style="--p-color:${p.colorHex};--p-sec:${p.secondaryHex ?? p.colorHex};">
         <div class="cust-preview-head">
           <div>
             <strong>${p.title}</strong>
@@ -111,21 +112,28 @@ export class HUD {
           </div>
         </div>
         <div class="cust-preview-canvas">
-          <div class="cust-stickman-mini">
-            <div class="sm-head"></div>
-            <div class="sm-visor"></div>
-            <div class="sm-torso"></div>
-            <div class="sm-leg-l"></div>
-            <div class="sm-leg-r"></div>
-            <div class="sm-arm"></div>
-            <div class="sm-gun"></div>
-          </div>
-          <div class="cust-fx-anim" data-anim="${p.styleMode}">
-            <span class="fx-dot d1"></span>
-            <span class="fx-dot d2"></span>
-            <span class="fx-dot d3"></span>
-            <span class="fx-dot d4"></span>
-            <span class="fx-ring"></span>
+          <div class="kfx-scene ${modeClass}">
+            <div class="kfx-target-stickman">
+              <div class="kt-head"></div>
+              <div class="kt-visor"></div>
+              <div class="kt-torso"></div>
+              <div class="kt-leg-l"></div>
+              <div class="kt-leg-r"></div>
+              <div class="kt-arm-l"></div>
+              <div class="kt-arm-r"></div>
+            </div>
+            <div class="kfx-wave"></div>
+            <div class="kfx-wave w2"></div>
+            <div class="kfx-particles">
+              <span class="kp p1"></span>
+              <span class="kp p2"></span>
+              <span class="kp p3"></span>
+              <span class="kp p4"></span>
+              <span class="kp p5"></span>
+              <span class="kp p6"></span>
+              <span class="kp p7"></span>
+              <span class="kp p8"></span>
+            </div>
           </div>
         </div>
       </aside>
