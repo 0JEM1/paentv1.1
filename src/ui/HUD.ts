@@ -91,16 +91,22 @@ export class HUD {
             <span class="cust-preview-badge">Select an effect</span>
           </div>
           <div class="cust-preview-canvas">
-            <div class="cust-preview-placeholder">Click <strong>👁 Preview</strong> on any kill effect to see its burst animation here.</div>
+            <div class="cust-preview-placeholder">Click <strong>👁 Preview</strong> on any kill effect to view its animation inside this box.</div>
           </div>
         </aside>
       `;
     }
 
     const p = this.previewPopup;
-    const modeClass = `kfx-${p.styleMode}`;
+    const styleKey = p.styleMode;
+    const dots = Array.from({ length: 12 }, (_, idx) => {
+      const angle = idx * 30;
+      const isAlt = idx % 2 === 1;
+      return `<span class="vtx-drop ${isAlt ? 'alt' : 'pri'}" style="--a:${angle}deg;--i:${idx};"></span>`;
+    }).join('');
+
     return `
-      <aside class="cust-preview-stage active ${modeClass}" data-preview-style="${p.styleMode}" style="--p-color:${p.colorHex};--p-sec:${p.secondaryHex ?? p.colorHex};">
+      <aside class="cust-preview-stage active vtx-mode-${styleKey}" style="--p-color:${p.colorHex};--p-sec:${p.secondaryHex ?? p.colorHex};">
         <div class="cust-preview-head">
           <div>
             <strong>${p.title}</strong>
@@ -112,27 +118,20 @@ export class HUD {
           </div>
         </div>
         <div class="cust-preview-canvas">
-          <div class="kfx-scene ${modeClass}">
-            <div class="kfx-target-stickman">
-              <div class="kt-head"></div>
-              <div class="kt-visor"></div>
-              <div class="kt-torso"></div>
-              <div class="kt-leg-l"></div>
-              <div class="kt-leg-r"></div>
-              <div class="kt-arm-l"></div>
-              <div class="kt-arm-r"></div>
+          <div class="vtx-box-stage vtx-style-${styleKey}">
+            <div class="vtx-stickman">
+              <span class="vs-head"></span>
+              <span class="vs-visor"></span>
+              <span class="vs-torso"></span>
+              <span class="vs-leg-l"></span>
+              <span class="vs-leg-r"></span>
+              <span class="vs-arm"></span>
             </div>
-            <div class="kfx-wave"></div>
-            <div class="kfx-wave w2"></div>
-            <div class="kfx-particles">
-              <span class="kp p1"></span>
-              <span class="kp p2"></span>
-              <span class="kp p3"></span>
-              <span class="kp p4"></span>
-              <span class="kp p5"></span>
-              <span class="kp p6"></span>
-              <span class="kp p7"></span>
-              <span class="kp p8"></span>
+            <div class="vtx-swirl-container">
+              <div class="vtx-ring outer"></div>
+              <div class="vtx-ring inner"></div>
+              <div class="vtx-spiral-arc"></div>
+              ${dots}
             </div>
           </div>
         </div>
