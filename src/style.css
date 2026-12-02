@@ -840,44 +840,132 @@ button, select, input {
   box-shadow: 0 0 10px var(--p-sec, #22d3ee);
 }
 
-.vtx-style-splatter .vtx-spiral-arc {
+.vtx-style-splatter .vtx-spiral-arc,
+.vtx-style-splatter .vtx-ring.inner {
   display: none;
 }
 
-.vtx-style-supernova .vtx-ring {
+.vtx-style-splatter .vtx-ring.outer {
   border-style: solid;
-  border-width: 4px;
+  border-width: 3px;
+  animation: vtxPopWave 1.1s ease-out infinite;
+}
+
+.vtx-style-splatter .vtx-drop {
+  animation: vtxDirectSplatter 1.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation-delay: calc(var(--i) * -0.07s);
+}
+
+.vtx-style-supernova .vtx-spiral-arc {
+  display: none;
+}
+
+.vtx-style-supernova .vtx-ring.outer {
+  border-style: solid;
+  border-width: 5px;
+  animation: vtxPopWave 1.25s ease-out infinite;
+}
+
+.vtx-style-supernova .vtx-ring.inner {
+  border-style: solid;
+  border-width: 3px;
+  animation: vtxPopWave 1.25s ease-out 0.25s infinite;
+}
+
+.vtx-style-supernova .vtx-drop {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  animation: vtxDirectSplatter 1.25s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.08s);
+}
+
+.vtx-style-gold_splash .vtx-spiral-arc {
+  opacity: 0.45;
+  animation: vtxSpinCW 2.2s linear infinite;
 }
 
 .vtx-style-gold_splash .vtx-drop {
-  border-radius: 35% 65% 55% 45% / 45% 35% 65% 55%;
+  width: 13px;
+  height: 10px;
+  margin: -5px 0 0 -6.5px;
+  border-radius: 40% 60% 55% 45% / 48% 35% 65% 52%;
+  animation: vtxGoldDrop 1.35s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.1s);
+}
+
+.vtx-style-prism_shatter .vtx-spiral-arc {
+  display: none;
+}
+
+.vtx-style-prism_shatter .vtx-ring.outer,
+.vtx-style-prism_shatter .vtx-ring.inner {
+  border-radius: 6px;
+  border-style: solid;
+  animation: vtxShardSpin 1.2s ease-out infinite;
 }
 
 .vtx-style-prism_shatter .vtx-drop {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
   border-radius: 2px;
+  animation: vtxShardBurst 1.2s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.09s);
 }
 
-@keyframes vtxSpinCW {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes vtxPopWave {
+  0% { transform: scale(0.35); opacity: 1; }
+  85% { transform: scale(1.45); opacity: 0.25; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 
-@keyframes vtxSpinCCW {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
-
-@keyframes vtxOrbitBurst {
+@keyframes vtxDirectSplatter {
   0% {
-    transform: rotate(var(--a)) translateX(10px) scale(0.5);
-    opacity: 0.95;
+    transform: rotate(var(--a)) translateX(8px) scale(0.6);
+    opacity: 1;
   }
-  75% {
-    transform: rotate(calc(var(--a) + 135deg)) translateX(52px) scale(1.25);
+  80% {
+    transform: rotate(var(--a)) translateX(58px) scale(1.2);
     opacity: 0.9;
   }
   100% {
-    transform: rotate(calc(var(--a) + 170deg)) translateX(62px) scale(0.2);
+    transform: rotate(var(--a)) translateX(68px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+@keyframes vtxGoldDrop {
+  0% {
+    transform: rotate(var(--a)) translateX(10px) scale(0.6);
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(calc(var(--a) + 45deg)) translateX(54px) scale(1.25);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(calc(var(--a) + 60deg)) translateX(62px) translateY(16px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes vtxShardSpin {
+  0% { transform: scale(0.4) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1.45) rotate(135deg); opacity: 0; }
+}
+
+@keyframes vtxShardBurst {
+  0% {
+    transform: rotate(var(--a)) translateX(10px) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  80% {
+    transform: rotate(var(--a)) translateX(60px) rotate(190deg) scale(1.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(var(--a)) translateX(70px) rotate(240deg) scale(0.3);
     opacity: 0;
   }
 }

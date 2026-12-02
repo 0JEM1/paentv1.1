@@ -99,7 +99,7 @@ export class HUD {
 
     const p = this.previewPopup;
     const styleKey = p.styleMode;
-    const dots = Array.from({ length: 12 }, (_, idx) => {
+    const drops = Array.from({ length: 12 }, (_, idx) => {
       const angle = idx * 30;
       const isAlt = idx % 2 === 1;
       return `<span class="vtx-drop ${isAlt ? 'alt' : 'pri'}" style="--a:${angle}deg;--i:${idx};"></span>`;
@@ -131,7 +131,7 @@ export class HUD {
               <div class="vtx-ring outer"></div>
               <div class="vtx-ring inner"></div>
               <div class="vtx-spiral-arc"></div>
-              ${dots}
+              ${drops}
             </div>
           </div>
         </div>
