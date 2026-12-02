@@ -403,7 +403,7 @@ export class Arena3D {
     });
   }
 
-  public syncAvatars(avatars: AvatarVisualConfig[])(avatars: AvatarVisualConfig[]): void {
+  public syncAvatars(avatars: AvatarVisualConfig[]): void {
     const activeIds = new Set(avatars.map((a) => a.id));
 
     for (const [id, mesh] of this.avatarMeshes.entries()) {
