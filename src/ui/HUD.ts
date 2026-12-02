@@ -892,12 +892,13 @@ export class HUD {
         const tid = (btn as HTMLElement).dataset.tid;
         if (!tid) return;
         const res = this.engine.economy.buyOrEquipTrail(tid);
-        this.statusMessage = res.message;
+        this.notice = res.message;
+        if (res.ok) this.engine.sfx.playCoin();
         const trail = TRAIL_STYLES.find((t) => t.id === tid);
         if (trail) {
           this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
         }
-        this.render();
+        this.render(this.engine.getSnapshot());
       });
     });
 
