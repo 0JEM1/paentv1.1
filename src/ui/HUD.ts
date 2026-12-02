@@ -569,7 +569,8 @@ export class HUD {
                   ? `<button id="btn-second-chance" class="btn-secondary">Second Chance Revive</button>`
                   : ''
               }
-              <button id="btn-back-menu" class="btn-primary">Main Menu</button>
+              ${snap.isOnlineMatch ? '<button id="btn-return-lobby" class="btn-primary">Return to Lobby</button>' : ''}
+              <button id="btn-back-menu" class="${snap.isOnlineMatch ? 'btn-secondary' : 'btn-primary'}">Main Menu</button>
             </div>
           </div>
         </div>
@@ -944,6 +945,13 @@ export class HUD {
     document.getElementById('btn-second-chance')?.addEventListener('click', () => {
       this.endOverlay = null;
       this.engine.useSurvivalSecondChance();
+    });
+
+    document.getElementById('btn-return-lobby')?.addEventListener('click', () => {
+      this.endOverlay = null;
+      this.customSubView = 'hub';
+      this.screen = 'play_customs';
+      this.engine.returnToCustomLobby();
     });
 
     document.getElementById('btn-back-menu')?.addEventListener('click', () => {

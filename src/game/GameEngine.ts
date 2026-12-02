@@ -232,35 +232,37 @@ export class GameEngine {
     this.syncFullLobbyCountdown();
   }
 
-  private syncFullLobbyCountdown(): void {
+  private canStartFullLobbyCountdown(): boolean {
     const isFull = this.customRoom.memberCount >= this.customRoom.maxPlayers && this.customRoom.maxPlayers >= 2;
-    if (!isFull) {
-      if (this.lobbyCountdownHandle !== null) {
-        window.clearInterval(this.lobbyCountdownHandle);
-        this.lobbyCountdownHandle = null;
-      }
-      this.customRoom.countdownSeconds = null;
+    if (!isFull) return false;
+    const roster = this.customRoom.members.length > 0 ? this.customRoom.members : [this.customRoom.hostName];
+    return roster.every((member) => Boolean(this.customRoom.readyMap[member]));
+  }
+
+  private clearLobbyCountdown(): void {
+    if (this.lobbyCountdownHandle !== null) {
+      window.clearInterval(this.lobbyCountdownHandle);
+      this.lobbyCountdownHandle = null;
+    }
+    this.customRoom.countdownSeconds = null;
+  }
+
+  private syncFullLobbyCountdown(): void {
+    if (!this.canStartFullLobbyCountdown()) {
+      this.clearLobbyCountdown();
       return;
     }
     if (this.lobbyCountdownHandle !== null) return;
     this.customRoom.countdownSeconds = 5;
     this.lobbyCountdownHandle = window.setInterval(() => {
-      if (this.customRoom.memberCount < this.customRoom.maxPlayers) {
-        if (this.lobbyCountdownHandle !== null) {
-          window.clearInterval(this.lobbyCountdownHandle);
-          this.lobbyCountdownHandle = null;
-        }
-        this.customRoom.countdownSeconds = null;
+      if (!this.canStartFullLobbyCountdown()) {
+        this.clearLobbyCountdown();
         this.emit();
         return;
       }
       const next = (this.customRoom.countdownSeconds ?? 5) - 1;
       if (next <= 0) {
-        if (this.lobbyCountdownHandle !== null) {
-          window.clearInterval(this.lobbyCountdownHandle);
-          this.lobbyCountdownHandle = null;
-        }
-        this.customRoom.countdownSeconds = null;
+        this.clearLobbyCountdown();
         this.emit();
         if (this.customRoom.hostName === this.getOnlinePlayerName()) {
           this.startCustomRoomMatch(this.customRoom.preset);
@@ -270,6 +272,28 @@ export class GameEngine {
         this.emit();
       }
     }, 1000);
+  }
+
+  public returnToCustomLobby(): void {
+    this.stopTimer();
+    this.clearLobbyCountdown();
+    this.mode = 'menu';
+    this.classic = null;
+    this.rr = null;
+    this.paused = false;
+    this.onlineCustomMatch = false;
+    this.localMoveSubmittedForRound = false;
+    this.pendingRemoteClassicMoves.clear();
+    this.pendingRemoteRouletteMoves.clear();
+    const me = this.getOnlinePlayerName();
+    const nextReadyMap: Record<string, boolean> = {};
+    for (const member of this.customRoom.members) {
+      nextReadyMap[member] = member === this.customRoom.hostName;
+    }
+    if (nextReadyMap[me] === undefined) nextReadyMap[me] = false;
+    this.customRoom.readyMap = nextReadyMap;
+    this.upsertRoomListing();
+    this.emit();
   }
 
   public toggleLobbyReady(): void {
