@@ -27,6 +27,9 @@ export class HUD {
   private authMode: 'login' | 'register' = 'login';
   private notice: string | null = null;
   private guestOnlineAcknowledged = false;
+  private customSubView: 'hub' | 'create' | 'join' = 'hub';
+  private customVisibility: 'public' | 'private' = 'public';
+  private customPassword = '';
   private customTab: 'teams' | 'ffa' = 'teams';
   private customPreset: CustomPresetType = '1v1';
   private endOverlay: {
@@ -164,36 +167,54 @@ export class HUD {
         </div>
       `;
     } else if (this.screen === 'play_customs') {
-      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${snap.roomCode}`;
       const rouletteUnlocked = snap.unlockedRouletteDlc;
+      const isHost = snap.customRoom.hostName === snap.displayName;
+      const myReady = Boolean(snap.customRoom.readyMap?.[snap.displayName]);
+      const countdownBanner =
+        snap.customRoom.countdownSeconds !== null
+          ? `<div class="info-box"><strong>Full Lobby Countdown: Starting in ${snap.customRoom.countdownSeconds}s...</strong></div>`
+          : '';
 
-      content = `
-        ${this.renderHeaderBar('play', 'Play / Customs')}
-        <h2>Customs</h2>
-
+      const lobbyRosterHtml = `
         <div class="room-card">
           <div class="room-head">
-            <span>Room: <strong class="room-code">${snap.roomCode}</strong></span>
-            <span class="pill" title="Players currently in this room">${snap.customRoom.guestConnected ? '🟢' : '🟡'} ${snap.customRoom.memberCount} in room &bull; ${(snap.customRoom.members ?? [snap.displayName]).join(', ')}</span>
+            <span>Room: <strong class="room-code">${snap.roomCode}</strong> (${snap.customRoom.visibility.toUpperCase()})</span>
+            <span class="pill">${snap.customRoom.memberCount}/${snap.customRoom.maxPlayers} Players &bull; Mode: <strong>${snap.customRoom.preset.toUpperCase()}</strong></span>
+          </div>
+          ${countdownBanner}
+          <div class="stack">
+            ${(snap.customRoom.members ?? [snap.displayName]).map((member) => {
+              const readyTag = snap.customRoom.readyMap?.[member] ? '🟢 Ready' : '🟡 Not Ready';
+              const kickBtn =
+                isHost && member !== snap.displayName
+                  ? `<button class="btn-secondary btn-kick-member" data-kick="${member}">Kick</button>`
+                  : '';
+              return `<div class="row"><span>${member === snap.customRoom.hostName ? '👑 ' : ''}${member} — ${readyTag}</span>${kickBtn}</div>`;
+            }).join('')}
           </div>
           <div class="row">
-            <button id="room-create" class="btn-secondary">Create Room</button>
-            <button id="room-copy" class="btn-primary">Copy Invite Link</button>
+            <button id="btn-toggle-ready" class="btn-secondary">${myReady ? 'Set Not Ready' : 'Ready to Play'}</button>
+            <button id="btn-start-custom" class="btn-primary">Start Match</button>
           </div>
-          <div class="join-row">
-            <input id="room-join-input" class="field" maxlength="4" placeholder="4-char room code" />
-            <button id="room-join-btn" class="btn-secondary">Join</button>
+        </div>
+      `;
+
+      if (this.customSubView === 'create') {
+        content = `
+          ${this.renderHeaderBar('play_customs', 'Customs / Create Room')}
+          <h2>Create Room</h2>
+          <div class="seg-row">
+            <button id="cvis-public" class="seg-btn ${this.customVisibility === 'public' ? 'active' : ''}">Public</button>
+            <button id="cvis-private" class="seg-btn ${this.customVisibility === 'private' ? 'active' : ''}">Private (Password)</button>
           </div>
-          <small class="invite-url">${inviteUrl}</small>
-        </div>
-
-        <div class="seg-row">
-          <button id="ctab-teams" class="seg-btn ${this.customTab === 'teams' ? 'active' : ''}">Teams</button>
-          <button id="ctab-ffa" class="seg-btn ${this.customTab === 'ffa' ? 'active' : ''}">FFA</button>
-        </div>
-
-        ${
-          this.customTab === 'teams'
+          ${this.customVisibility === 'private'
+            ? `<div class="join-row"><input id="room-pass-input" class="field" type="password" placeholder="Set room password" value="${this.customPassword}" /></div>`
+            : ''}
+          <div class="seg-row">
+            <button id="ctab-teams" class="seg-btn ${this.customTab === 'teams' ? 'active' : ''}">Teams</button>
+            <button id="ctab-ffa" class="seg-btn ${this.customTab === 'ffa' ? 'active' : ''}">FFA</button>
+          </div>
+          ${this.customTab === 'teams'
             ? `
               <div class="seg-row">
                 <button class="seg-btn btn-preset ${this.customPreset === '1v1' ? 'active' : ''}" data-preset="1v1">1v1</button>
@@ -205,19 +226,56 @@ export class HUD {
             : `
               <div class="seg-row">
                 <button class="seg-btn btn-preset ${this.customPreset === 'ffa8' ? 'active' : ''}" data-preset="ffa8">8 Player</button>
-                ${
-                  rouletteUnlocked
-                    ? `<button class="seg-btn btn-preset ${this.customPreset === 'roulette_dlc' ? 'active' : ''}" data-preset="roulette_dlc">Russian Roulette</button>`
-                    : `<button id="btn-open-dlc-store" class="seg-btn locked">🔒 Russian Roulette (Store)</button>`
-                }
+                ${rouletteUnlocked
+                  ? `<button class="seg-btn btn-preset ${this.customPreset === 'roulette_dlc' ? 'active' : ''}" data-preset="roulette_dlc">Russian Roulette</button>`
+                  : `<button id="btn-open-dlc-store" class="seg-btn locked">🔒 Russian Roulette (Locked)</button>`}
               </div>
-            `
-        }
+            `}
+          <button id="room-create" class="btn-primary">Create &amp; Open Lobby</button>
+          ${lobbyRosterHtml}
+        `;
+      } else if (this.customSubView === 'join') {
+        const rooms = this.engine.roomDirectory ?? [];
+        const roomRowsHtml = rooms.length > 0
+          ? rooms.map((r) => `
+              <div class="room-card">
+                <div class="room-head">
+                  <span><strong>${r.code}</strong> &bull; Host: ${r.hostName}</span>
+                  <span class="pill">${r.visibility === 'private' ? '🔒 Private' : '🌐 Public'} &bull; ${r.preset.toUpperCase()} &bull; ${r.memberCount}/${r.maxPlayers}</span>
+                </div>
+                <div class="join-row">
+                  ${r.visibility === 'private'
+                    ? `<input id="join-pass-${r.code}" class="field" type="password" placeholder="Room password" />`
+                    : ''}
+                  <button class="btn-primary btn-join-listed" data-code="${r.code}" data-private="${r.visibility === 'private' ? '1' : '0'}">Join Room</button>
+                </div>
+              </div>
+            `).join('')
+          : '<p class="subtitle">No active rooms listed yet. Create a room or enter a 4-character code below.</p>';
 
-        <button id="btn-start-custom" class="btn-primary full-btn">
-          Start ${this.customPreset === 'roulette_dlc' ? 'Russian Roulette' : this.customPreset.toUpperCase()}
-        </button>
-      `;
+        content = `
+          ${this.renderHeaderBar('play_customs', 'Customs / Join Room')}
+          <h2>Join Room</h2>
+          <div class="join-row">
+            <input id="room-join-input" class="field" maxlength="4" placeholder="4-char room code" />
+            <input id="room-join-pass" class="field" type="password" placeholder="Password (if private)" />
+            <button id="room-join-btn" class="btn-secondary">Join Code</button>
+          </div>
+          <div class="stack">${roomRowsHtml}</div>
+          ${lobbyRosterHtml}
+        `;
+      } else {
+        content = `
+          ${this.renderHeaderBar('play', 'Customs')}
+          <h2>Customs</h2>
+          <p class="subtitle">Create a public or private room, or browse open rooms to join.</p>
+          <div class="stack">
+            <button id="nav-customs-create" class="btn-primary">Create Room</button>
+            <button id="nav-customs-join" class="btn-secondary">Join Room</button>
+          </div>
+          ${lobbyRosterHtml}
+        `;
+      }
     } else if (this.screen === 'customize') {
       content = `
         ${this.renderHeaderBar('main', 'Customize')}
@@ -588,6 +646,51 @@ export class HUD {
     });
 
     // Customs room
+    document.getElementById('nav-customs-create')?.addEventListener('click', () => {
+      this.customSubView = 'create';
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('nav-customs-join')?.addEventListener('click', () => {
+      this.customSubView = 'join';
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('cvis-public')?.addEventListener('click', () => {
+      this.customVisibility = 'public';
+      this.customPassword = '';
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('cvis-private')?.addEventListener('click', () => {
+      this.customVisibility = 'private';
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('btn-toggle-ready')?.addEventListener('click', () => {
+      this.engine.toggleLobbyReady();
+    });
+
+    document.querySelectorAll('.btn-kick-member').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = (btn as HTMLElement).dataset.kick;
+        if (target) this.engine.kickLobbyMember(target);
+      });
+    });
+
+    document.querySelectorAll('.btn-join-listed').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = (btn as HTMLElement).dataset.code || '';
+        const isPriv = (btn as HTMLElement).dataset.private === '1';
+        const passVal = isPriv
+          ? ((document.getElementById(`join-pass-${code}`) as HTMLInputElement | null)?.value ?? '')
+          : '';
+        const res = this.engine.joinCustomRoom(code, passVal);
+        this.notice = res.message;
+        this.render(this.engine.getSnapshot());
+      });
+    });
+
     document.getElementById('room-create')?.addEventListener('click', () => {
       if (this.engine.isGuestSession() && !this.guestOnlineAcknowledged) {
         this.guestOnlineAcknowledged = true;
@@ -595,7 +698,9 @@ export class HUD {
         this.render(this.engine.getSnapshot());
         return;
       }
-      const room = this.engine.createCustomRoom(this.customPreset);
+      const passInput = (document.getElementById('room-pass-input') as HTMLInputElement | null)?.value ?? this.customPassword;
+      this.customPassword = passInput;
+      const room = this.engine.createCustomRoom(this.customPreset, this.customVisibility, passInput);
       this.engine.sfx.playClick();
       this.notice = 'Created room ' + room.code + ' as ' + this.engine.getGuestOnlineLabel();
       this.render(this.engine.getSnapshot());

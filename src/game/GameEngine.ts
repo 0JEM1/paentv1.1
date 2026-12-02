@@ -10,14 +10,34 @@ import { RoomClient, RoomMessage } from '../net/RoomClient';
 export type ActiveModeType = 'menu' | 'classic' | 'roulette';
 export type CustomPresetType = ClassicSubmode | 'roulette_dlc';
 
+export type RoomVisibilityType = 'public' | 'private';
+
+export interface CustomRoomListing {
+  code: string;
+  hostName: string;
+  preset: CustomPresetType;
+  visibility: RoomVisibilityType;
+  password: string | null;
+  members: string[];
+  memberCount: number;
+  maxPlayers: number;
+  readyMap: Record<string, boolean>;
+  countdownSeconds: number | null;
+}
+
 export interface CustomRoomState {
   code: string;
   hostName: string;
   preset: CustomPresetType;
+  visibility: RoomVisibilityType;
+  password: string | null;
   guestConnected: boolean;
   guestName: string | null;
   members: string[];
   memberCount: number;
+  maxPlayers: number;
+  readyMap: Record<string, boolean>;
+  countdownSeconds: number | null;
 }
 
 export interface EngineSnapshot {
@@ -142,6 +162,139 @@ export class GameEngine {
     return (slotId + half) % total;
   }
 
+  private getMaxPlayersForPreset(preset: CustomPresetType): number {
+    switch (preset) {
+      case '1v1':
+        return 2;
+      case '2v2':
+        return 4;
+      case '2v2v2':
+        return 6;
+      case '4v4':
+        return 8;
+      case 'ffa8':
+      case 'roulette_dlc':
+        return 8;
+      default:
+        return 2;
+    }
+  }
+
+  private loadRoomDirectory(): CustomRoomListing[] {
+    try {
+      const raw = localStorage.getItem('paent_custom_rooms_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveRoomDirectory(): void {
+    try {
+      localStorage.setItem('paent_custom_rooms_v1', JSON.stringify(this.roomDirectory));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private upsertRoomListing(): void {
+    const maxPlayers = this.getMaxPlayersForPreset(this.customRoom.preset);
+    this.customRoom.maxPlayers = maxPlayers;
+    this.customRoom.memberCount = Math.max(1, this.customRoom.members.length);
+    const listing: CustomRoomListing = {
+      code: this.customRoom.code,
+      hostName: this.customRoom.hostName,
+      preset: this.customRoom.preset,
+      visibility: this.customRoom.visibility,
+      password: this.customRoom.password,
+      members: [...this.customRoom.members],
+      memberCount: this.customRoom.memberCount,
+      maxPlayers,
+      readyMap: { ...this.customRoom.readyMap },
+      countdownSeconds: this.customRoom.countdownSeconds
+    };
+    const idx = this.roomDirectory.findIndex((r) => r.code === listing.code);
+    if (idx >= 0) this.roomDirectory[idx] = listing;
+    else this.roomDirectory.unshift(listing);
+    this.saveRoomDirectory();
+    this.syncFullLobbyCountdown();
+  }
+
+  private syncFullLobbyCountdown(): void {
+    const isFull = this.customRoom.memberCount >= this.customRoom.maxPlayers && this.customRoom.maxPlayers >= 2;
+    if (!isFull) {
+      if (this.lobbyCountdownHandle !== null) {
+        window.clearInterval(this.lobbyCountdownHandle);
+        this.lobbyCountdownHandle = null;
+      }
+      this.customRoom.countdownSeconds = null;
+      return;
+    }
+    if (this.lobbyCountdownHandle !== null) return;
+    this.customRoom.countdownSeconds = 5;
+    this.lobbyCountdownHandle = window.setInterval(() => {
+      if (this.customRoom.memberCount < this.customRoom.maxPlayers) {
+        if (this.lobbyCountdownHandle !== null) {
+          window.clearInterval(this.lobbyCountdownHandle);
+          this.lobbyCountdownHandle = null;
+        }
+        this.customRoom.countdownSeconds = null;
+        this.emit();
+        return;
+      }
+      const next = (this.customRoom.countdownSeconds ?? 5) - 1;
+      if (next <= 0) {
+        if (this.lobbyCountdownHandle !== null) {
+          window.clearInterval(this.lobbyCountdownHandle);
+          this.lobbyCountdownHandle = null;
+        }
+        this.customRoom.countdownSeconds = null;
+        this.emit();
+        if (this.customRoom.hostName === this.getOnlinePlayerName()) {
+          this.startCustomRoomMatch(this.customRoom.preset);
+        }
+      } else {
+        this.customRoom.countdownSeconds = next;
+        this.emit();
+      }
+    }, 1000);
+  }
+
+  public toggleLobbyReady(): void {
+    const me = this.getOnlinePlayerName();
+    const nextReady = !Boolean(this.customRoom.readyMap[me]);
+    this.customRoom.readyMap[me] = nextReady;
+    this.roomClient.send({
+      type: 'turn_action',
+      code: this.customRoom.code,
+      playerName: me,
+      preset: this.customRoom.preset,
+      payload: { action: 'ready_state', ready: nextReady }
+    });
+    this.upsertRoomListing();
+    this.emit();
+  }
+
+  public kickLobbyMember(targetName: string): void {
+    const me = this.getOnlinePlayerName();
+    if (this.customRoom.hostName !== me || targetName === me) return;
+    this.customRoom.members = this.customRoom.members.filter((m) => m !== targetName);
+    delete this.customRoom.readyMap[targetName];
+    this.customRoom.guestConnected = this.customRoom.members.some((m) => m !== me);
+    this.customRoom.guestName = this.customRoom.members.find((m) => m !== me) ?? null;
+    this.roomClient.send({
+      type: 'turn_action',
+      code: this.customRoom.code,
+      playerName: me,
+      preset: this.customRoom.preset,
+      payload: { action: 'kick_player', targetName }
+    });
+    this.upsertRoomListing();
+    this.emit();
+  }
+
   private handleRoomMessage(msg: RoomMessage): void {
     if (!msg || msg.code !== this.customRoom.code) return;
 
@@ -152,6 +305,11 @@ export class GameEngine {
 
       this.customRoom.members = peers.length > 0 ? peers : [this.getOnlinePlayerName()];
       this.customRoom.memberCount = Math.max(payload.count ?? peers.length, this.customRoom.members.length);
+      for (const member of this.customRoom.members) {
+        if (this.customRoom.readyMap[member] === undefined) {
+          this.customRoom.readyMap[member] = member === this.customRoom.hostName;
+        }
+      }
 
       if (otherPlayers.length > 0) {
         this.customRoom.guestConnected = true;
@@ -166,6 +324,7 @@ export class GameEngine {
       if (msg.preset) {
         this.customRoom.preset = msg.preset as CustomPresetType;
       }
+      this.upsertRoomListing();
       this.emit();
     } else if (msg.type === 'turn_action') {
       const sender = msg.playerName || 'peer';
@@ -174,6 +333,36 @@ export class GameEngine {
       if (data.preset && !data.action) {
         this.customRoom.preset = data.preset as CustomPresetType;
         this.emit();
+      } else if (data.action === 'ready_state' && typeof data.ready === 'boolean') {
+        this.customRoom.readyMap[sender] = data.ready;
+        this.upsertRoomListing();
+        this.emit();
+      } else if (data.action === 'kick_player' && typeof data.targetName === 'string') {
+        const me = this.getOnlinePlayerName();
+        if (data.targetName === me) {
+          this.mode = 'menu';
+          this.stopTimer();
+          this.bannerText = 'You were removed from the lobby by the host.';
+          this.emit();
+        } else {
+          this.customRoom.members = this.customRoom.members.filter((m) => m !== data.targetName);
+          delete this.customRoom.readyMap[data.targetName as string];
+          this.upsertRoomListing();
+          this.emit();
+        }
+      } else if (data.action === 'match_outcome' && typeof data.victory === 'boolean') {
+        if (this.mode !== 'menu') {
+          this.stopTimer();
+          this.onMatchEnd?.({
+            victory: !data.victory,
+            title: !data.victory ? 'VICTORY!' : 'SPLATTERED!',
+            detail: !data.victory
+              ? 'Opposing team eliminated!'
+              : String(data.detail || 'Match completed.'),
+            coinsEarned: typeof data.coinsEarned === 'number' ? data.coinsEarned : 0,
+            canSecondChance: false
+          });
+        }
       } else if (data.action === 'start_match' && data.preset) {
         this.customRoom.preset = data.preset as CustomPresetType;
         this.beginCustomMatchInternal(data.preset as CustomPresetType, true);
@@ -235,20 +424,32 @@ export class GameEngine {
     return this.getOnlinePlayerName();
   }
 
-  public createCustomRoom(preset: CustomPresetType): CustomRoomState {
+  public createCustomRoom(
+    preset: CustomPresetType,
+    visibility: RoomVisibilityType = 'public',
+    password: string | null = null
+  ): CustomRoomState {
+    const me = this.getOnlinePlayerName();
+    const cleanPass = visibility === 'private' && password ? password.trim() : null;
     this.customRoom = {
       code: this.randomCode(),
-      hostName: this.getOnlinePlayerName(),
+      hostName: me,
       preset,
+      visibility,
+      password: cleanPass,
       guestConnected: false,
       guestName: null,
-      members: [this.getOnlinePlayerName()],
-      memberCount: 1
+      members: [me],
+      memberCount: 1,
+      maxPlayers: this.getMaxPlayersForPreset(preset),
+      readyMap: { [me]: true },
+      countdownSeconds: null
     };
+    this.upsertRoomListing();
     this.roomClient.send({
       type: 'create_room',
       code: this.customRoom.code,
-      playerName: this.getOnlinePlayerName(),
+      playerName: me,
       preset: this.customRoom.preset
     });
     this.emit();
@@ -267,24 +468,44 @@ export class GameEngine {
     this.emit();
   }
 
-  public joinCustomRoom(codeRaw: string): { ok: boolean; message: string } {
+  public joinCustomRoom(codeRaw: string, passwordInput?: string): { ok: boolean; message: string } {
     const clean = codeRaw.trim().toUpperCase().slice(0, 4);
     if (clean.length !== 4) {
       return { ok: false, message: 'Enter a 4-character room code.' };
     }
-    this.customRoom.code = clean;
-    this.customRoom.guestConnected = false;
-    this.customRoom.guestName = null;
-    this.customRoom.members = [this.getOnlinePlayerName()];
-    this.customRoom.memberCount = 1;
+    const existing = this.roomDirectory.find((r) => r.code === clean);
+    if (existing && existing.visibility === 'private' && existing.password) {
+      if ((passwordInput ?? '').trim() !== existing.password) {
+        return { ok: false, message: 'Incorrect password for private room.' };
+      }
+    }
+    const me = this.getOnlinePlayerName();
+    const members = existing
+      ? Array.from(new Set([...existing.members, me]))
+      : [me];
+    this.customRoom = {
+      code: clean,
+      hostName: existing ? existing.hostName : me,
+      preset: existing ? existing.preset : this.customRoom.preset,
+      visibility: existing ? existing.visibility : 'public',
+      password: existing ? existing.password : null,
+      guestConnected: members.some((m) => m !== me),
+      guestName: members.find((m) => m !== me) ?? null,
+      members,
+      memberCount: members.length,
+      maxPlayers: existing ? existing.maxPlayers : this.getMaxPlayersForPreset(this.customRoom.preset),
+      readyMap: { ...(existing?.readyMap ?? {}), [me]: true },
+      countdownSeconds: null
+    };
+    this.upsertRoomListing();
     this.roomClient.send({
       type: 'join_room',
       code: clean,
-      playerName: this.getOnlinePlayerName(),
+      playerName: me,
       preset: this.customRoom.preset
     });
     this.emit();
-    return { ok: true, message: `Joining custom room ${clean}...` };
+    return { ok: true, message: `Joined room ${clean}.` };
   }
 
   public setMatchMinutes(minutes: number): void {
@@ -924,6 +1145,20 @@ export class GameEngine {
           this.economy.recordSurvivalScore(this.classic.survivalWave - 1);
         }
         this.stopTimer();
+        if (this.onlineCustomMatch) {
+          this.roomClient.send({
+            type: 'turn_action',
+            code: this.customRoom.code,
+            playerName: this.getOnlinePlayerName(),
+            preset: this.customRoom.preset,
+            payload: {
+              action: 'match_outcome',
+              victory: false,
+              detail: myActiveSlots.length === 0 ? 'All of your cover slots were destroyed!' : 'Your team ran out of hearts.',
+              coinsEarned: coinsEarnedThisTurn
+            }
+          });
+        }
         this.onMatchEnd?.({
           victory: false,
           title: 'SPLATTERED!',
@@ -949,6 +1184,20 @@ export class GameEngine {
         } else {
           this.stopTimer();
           this.economy.addCoins(100);
+          if (this.onlineCustomMatch) {
+            this.roomClient.send({
+              type: 'turn_action',
+              code: this.customRoom.code,
+              playerName: this.getOnlinePlayerName(),
+              preset: this.customRoom.preset,
+              payload: {
+                action: 'match_outcome',
+                victory: true,
+                detail: 'All opposing slots eliminated! +100 Match Bonus.',
+                coinsEarned: coinsEarnedThisTurn + 100
+              }
+            });
+          }
           this.onMatchEnd?.({
             victory: true,
             title: 'VICTORY!',
