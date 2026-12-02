@@ -629,16 +629,14 @@ export class HUD {
 
     document.getElementById('btn-start-custom')?.addEventListener('click', () => {
       this.endOverlay = null;
-      if (this.customPreset === 'roulette_dlc') {
-        if (!this.engine.economy.unlockedRouletteDlc) {
-          this.notice = 'Unlock Russian Roulette in Settings -> Store first.';
-          this.go('settings_store');
-          return;
-        }
-        this.engine.startRussianRoulette(6);
-      } else {
-        this.engine.startClassicMatch(this.customPreset);
+      if (this.customPreset === 'roulette_dlc' && !this.engine.economy.unlockedRouletteDlc) {
+        this.notice = 'Unlock Russian Roulette in Settings -> Store first.';
+        this.go('settings_store');
+        return;
       }
+      const res = this.engine.startCustomRoomMatch(this.customPreset);
+      this.notice = res.message;
+      this.render();
     });
 
     // Customize

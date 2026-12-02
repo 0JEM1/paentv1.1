@@ -156,10 +156,41 @@ export class GameEngine {
       }
       this.emit();
     } else if (msg.type === 'turn_action') {
-      const data = (msg.payload ?? {}) as { preset?: CustomPresetType };
-      if (data.preset) {
-        this.customRoom.preset = data.preset;
+      const sender = msg.playerName || 'peer';
+      if (sender === this.economy.displayName) return;
+      const data = (msg.payload ?? {}) as Record<string, unknown>;
+      if (data.preset && !data.action) {
+        this.customRoom.preset = data.preset as CustomPresetType;
         this.emit();
+      } else if (data.action === 'start_match' && data.preset) {
+        this.customRoom.preset = data.preset as CustomPresetType;
+        this.beginCustomMatchInternal(data.preset as CustomPresetType, true);
+      } else if (
+        data.action === 'classic_move' &&
+        typeof data.hideSlotId === 'number' &&
+        typeof data.targetSlotId === 'number'
+      ) {
+        this.pendingRemoteClassicMoves.set(sender, {
+          round: typeof data.round === 'number' ? data.round : this.roundNumber,
+          hideSlotId: data.hideSlotId,
+          targetSlotId: data.targetSlotId
+        });
+        if (this.localMoveSubmittedForRound && this.resolving && this.mode === 'classic') {
+          this.tryFinalizeOnlineClassicTurn();
+        } else {
+          this.emit();
+        }
+      } else if (data.action === 'roulette_move' && typeof data.move === 'string') {
+        this.pendingRemoteRouletteMoves.set(sender, {
+          round: typeof data.round === 'number' ? data.round : this.roundNumber,
+          move: data.move as HiderMove,
+          shooterTargetSlot: typeof data.shooterTargetSlot === 'number' ? data.shooterTargetSlot : 0
+        });
+        if (this.localMoveSubmittedForRound && this.resolving && this.mode === 'roulette') {
+          this.tryFinalizeOnlineRouletteTurn();
+        } else {
+          this.emit();
+        }
       }
     }
   }
@@ -275,6 +306,39 @@ export class GameEngine {
     }, 1300);
   }
 
+  public startCustomRoomMatch(preset: CustomPresetType): { ok: boolean; message: string } {
+    const count = this.customRoom.memberCount ?? (this.customRoom.guestConnected ? 2 : 1);
+    if (count < 2) {
+      return {
+        ok: false,
+        message: 'Waiting for another player to join the room before starting.'
+      };
+    }
+
+    this.roomClient.send({
+      type: 'turn_action',
+      code: this.customRoom.code,
+      playerName: this.economy.displayName,
+      preset,
+      payload: { action: 'start_match', preset }
+    });
+
+    this.beginCustomMatchInternal(preset, true);
+    return { ok: true, message: 'Starting room match...' };
+  }
+
+  private beginCustomMatchInternal(preset: CustomPresetType, isOnline: boolean): void {
+    this.onlineCustomMatch = isOnline;
+    this.pendingRemoteClassicMoves.clear();
+    this.pendingRemoteRouletteMoves.clear();
+    this.localMoveSubmittedForRound = false;
+    if (preset === 'roulette_dlc') {
+      this.startRussianRoulette(6);
+    } else {
+      this.startClassicMatch(preset);
+    }
+  }
+
   public startClassicMatch(
     submode: ClassicSubmode,
     matchMinutes = this.matchMinutesSetting
@@ -286,6 +350,11 @@ export class GameEngine {
       this.onlineCustomMatch = false;
     }
     this.pendingRemoteMove = null;
+    this.localMoveSubmittedForRound = false;
+    if (submode !== this.customRoom.preset) {
+      this.onlineCustomMatch = false;
+    }
+    this.pendingRemoteClassicMoves.clear();
     this.localMoveSubmittedForRound = false;
     this.classic = new ClassicMode(submode);
     this.rr = null;
@@ -315,6 +384,11 @@ export class GameEngine {
   ): void {
     this.stopTimer();
     this.mode = 'roulette';
+    if (this.customRoom.preset !== 'roulette_dlc') {
+      this.onlineCustomMatch = false;
+    }
+    this.pendingRemoteRouletteMoves.clear();
+    this.localMoveSubmittedForRound = false;
     this.rr = new RussianRouletteMode(playerCount, forceRole);
     this.classic = null;
 
@@ -622,8 +696,66 @@ export class GameEngine {
 
   private resolveClassicTurn(): void {
     if (!this.classic) return;
+    const me = this.classic.combatants.find((c) => c.id === 'you');
+
+    if (this.onlineCustomMatch && me) {
+      this.localMoveSubmittedForRound = true;
+      this.resolving = true;
+      this.roomClient.send({
+        type: 'turn_action',
+        code: this.customRoom.code,
+        playerName: this.economy.displayName,
+        preset: this.classicSubmode,
+        payload: {
+          action: 'classic_move',
+          round: this.roundNumber,
+          hideSlotId: me.hideSlotId,
+          targetSlotId: me.targetSlotId
+        }
+      });
+      this.tryFinalizeOnlineClassicTurn();
+      return;
+    }
+
+    this.finalizeClassicTurnResolution([]);
+  }
+
+  private tryFinalizeOnlineClassicTurn(): void {
+    if (!this.classic) return;
+    const expectedPeers = Math.max(1, (this.customRoom.memberCount || 2) - 1);
+    const readyMoves = Array.from(this.pendingRemoteClassicMoves.values()).filter(
+      (m) => m.round <= this.roundNumber
+    );
+
+    if (readyMoves.length < expectedPeers && this.phaseSecondsLeft > 0) {
+      this.bannerText = 'Move locked in (' + readyMoves.length + '/' + expectedPeers + ' peers ready)...';
+      this.emit();
+      return;
+    }
+
+    this.pendingRemoteClassicMoves.clear();
+    this.localMoveSubmittedForRound = false;
+    this.finalizeClassicTurnResolution(readyMoves);
+  }
+
+  private finalizeClassicTurnResolution(
+    remoteMoves: Array<{ round: number; hideSlotId: number; targetSlotId: number }>
+  ): void {
+    if (!this.classic) return;
     this.resolving = true;
     AIController.planClassicTurn(this.classic);
+
+    if (remoteMoves.length > 0) {
+      const enemies = this.classic.combatants.filter((c) => !c.isHuman && c.hearts > 0);
+      remoteMoves.forEach((mv, idx) => {
+        const targetEnemy = enemies[idx];
+        if (targetEnemy) {
+          targetEnemy.hideSlotId = mv.hideSlotId;
+          targetEnemy.targetSlotId = mv.targetSlotId;
+        }
+      });
+    }
+
     this.syncClassicAvatars();
 
     const marker = this.economy.equippedMarker;
@@ -768,8 +900,64 @@ export class GameEngine {
 
   private resolveRouletteTurn(): void {
     if (!this.rr) return;
+    const me = this.rr.players[0];
+
+    if (this.onlineCustomMatch && me) {
+      this.localMoveSubmittedForRound = true;
+      this.resolving = true;
+      this.roomClient.send({
+        type: 'turn_action',
+        code: this.customRoom.code,
+        playerName: this.economy.displayName,
+        preset: 'roulette_dlc',
+        payload: {
+          action: 'roulette_move',
+          round: this.roundNumber,
+          move: me.pendingMove,
+          shooterTargetSlot: this.rr.shooterTargetSlot
+        }
+      });
+      this.tryFinalizeOnlineRouletteTurn();
+      return;
+    }
+
+    this.finalizeRouletteTurnResolution([]);
+  }
+
+  private tryFinalizeOnlineRouletteTurn(): void {
+    if (!this.rr) return;
+    const expectedPeers = Math.max(1, (this.customRoom.memberCount || 2) - 1);
+    const readyMoves = Array.from(this.pendingRemoteRouletteMoves.values()).filter(
+      (m) => m.round <= this.roundNumber
+    );
+
+    if (readyMoves.length < expectedPeers && this.phaseSecondsLeft > 0) {
+      this.bannerText = 'Move locked in (' + readyMoves.length + '/' + expectedPeers + ' peers ready)...';
+      this.emit();
+      return;
+    }
+
+    this.pendingRemoteRouletteMoves.clear();
+    this.localMoveSubmittedForRound = false;
+    this.finalizeRouletteTurnResolution(readyMoves);
+  }
+
+  private finalizeRouletteTurnResolution(
+    remoteMoves: Array<{ round: number; move: HiderMove; shooterTargetSlot: number }>
+  ): void {
+    if (!this.rr) return;
     this.resolving = true;
     AIController.planRussianRouletteHiders(this.rr);
+
+    if (remoteMoves.length > 0) {
+      const otherPlayers = this.rr.players.filter((p) => p.id !== 'you' && !p.eliminated);
+      remoteMoves.forEach((mv, idx) => {
+        const peerPlayer = otherPlayers[idx];
+        if (peerPlayer) {
+          peerPlayer.pendingMove = mv.move;
+        }
+      });
+    }
 
     for (const s of this.rr.slots) s.shieldedThisTurn = false;
 
