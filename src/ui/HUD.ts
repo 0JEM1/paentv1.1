@@ -783,7 +783,7 @@ export class HUD {
     });
     document.getElementById('btn-pause-exit')?.addEventListener('click', () => {
       this.engine.setPaused(false);
-      this.engine.exitToMenu();
+      this.engine.returnToMenu();
     });
 
     document.getElementById('btn-exit-match')?.addEventListener('click', () => {
