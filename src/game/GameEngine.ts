@@ -325,10 +325,14 @@ export class GameEngine {
         this.customRoom.guestConnected = true;
         this.customRoom.guestName = otherPlayers[0];
       } else {
+        const previousOpponent = this.customRoom.guestName ?? 'Opponent';
         this.customRoom.guestConnected = false;
-    this.customRoom.guestName = null;
-    this.customRoom.members = [this.getOnlinePlayerName()];
-    this.customRoom.memberCount = 1;
+        this.customRoom.guestName = null;
+        this.customRoom.members = [this.getOnlinePlayerName()];
+        this.customRoom.memberCount = 1;
+        if (this.onlineCustomMatch && this.mode !== 'menu') {
+          this.handleOpponentLeftMatch(previousOpponent);
+        }
       }
 
       if (msg.preset) {
@@ -373,6 +377,14 @@ export class GameEngine {
             canSecondChance: false
           });
         }
+      } else if (data.action === 'opponent_left') {
+        const leftPlayer = typeof data.leftName === 'string' && data.leftName ? data.leftName : sender;
+        this.customRoom.guestConnected = false;
+        this.customRoom.guestName = null;
+        this.customRoom.members = [this.getOnlinePlayerName()];
+        this.customRoom.memberCount = 1;
+        this.upsertRoomListing();
+        this.handleOpponentLeftMatch(leftPlayer);
       } else if (data.action === 'start_match' && data.preset) {
         this.customRoom.preset = data.preset as CustomPresetType;
         this.beginCustomMatchInternal(data.preset as CustomPresetType, true);
@@ -679,7 +691,27 @@ export class GameEngine {
     this.emit();
   }
 
+  private handleOpponentLeftMatch(leftName: string): void {
+    if (!this.onlineCustomMatch && this.mode === 'menu') return;
+    this.onlineCustomMatch = false;
+    this.localMoveSubmittedForRound = false;
+    this.pendingRemoteClassicMoves.clear();
+    this.pendingRemoteRouletteMoves.clear();
+    this.bannerText = `${leftName} left the match — continuing against a bot!`;
+    this.emit();
+  }
+
   public returnToMenu(): void {
+    if (this.onlineCustomMatch && this.mode !== 'menu') {
+      this.roomClient.send({
+        type: 'turn_action',
+        code: this.customRoom.code,
+        playerName: this.getOnlinePlayerName(),
+        preset: this.customRoom.preset,
+        payload: { action: 'opponent_left', leftName: this.getOnlinePlayerName() }
+      });
+    }
+    this.onlineCustomMatch = false;
     this.stopTimer();
     this.mode = 'menu';
     this.classic = null;
