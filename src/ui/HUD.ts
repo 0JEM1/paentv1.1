@@ -992,7 +992,7 @@ export class HUD {
         if (trail) this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
       } else if (this.previewPopup.kind === 'effect') {
         const fx = KILL_EFFECTS.find((k) => k.id === this.previewPopup?.id);
-        if (fx) this.engine.arena.previewKillEffect(fx);
+        if (fx) 
       }
       this.render(this.engine.getSnapshot());
     });
