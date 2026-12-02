@@ -26,6 +26,15 @@ export class HUD {
   private screen: MenuScreen = 'main';
   private authMode: 'login' | 'register' = 'login';
   private notice: string | null = null;
+  private previewPopup: {
+    kind: 'marker' | 'trail' | 'effect';
+    id: string;
+    title: string;
+    subtitle: string;
+    colorHex: string;
+    secondaryHex?: string;
+    styleMode: string;
+  } | null = null;
   private guestOnlineAcknowledged = false;
   private customSubView: 'hub' | 'create' | 'join' = 'hub';
   private customVisibility: 'public' | 'private' = 'public';
@@ -71,6 +80,56 @@ export class HUD {
     this.screen = next;
     this.engine.sfx.playClick();
     this.render(this.engine.getSnapshot());
+  }
+
+  private renderSidePreviewStage(): string {
+    if (!this.previewPopup) {
+      return `
+        <aside class="cust-preview-stage empty">
+          <div class="cust-preview-head">
+            <strong>Live Preview</strong>
+            <span class="cust-preview-badge">Select an item</span>
+          </div>
+          <div class="cust-preview-canvas">
+            <div class="cust-preview-placeholder">Click <strong>👁 Preview</strong> on any marker, shot trail, or kill effect to inspect it right beside the list.</div>
+          </div>
+        </aside>
+      `;
+    }
+
+    const p = this.previewPopup;
+    return `
+      <aside class="cust-preview-stage active" data-preview-kind="${p.kind}" data-preview-style="${p.styleMode}" style="--p-color:${p.colorHex};--p-sec:${p.secondaryHex ?? p.colorHex};">
+        <div class="cust-preview-head">
+          <div>
+            <strong>${p.title}</strong>
+            <small>${p.subtitle}</small>
+          </div>
+          <div class="row-tight">
+            <button id="btn-replay-side-preview" class="btn-chip">↻ Replay</button>
+            <button id="btn-close-side-preview" class="btn-chip">✕</button>
+          </div>
+        </div>
+        <div class="cust-preview-canvas">
+          <div class="cust-stickman-mini">
+            <div class="sm-head"></div>
+            <div class="sm-visor"></div>
+            <div class="sm-torso"></div>
+            <div class="sm-leg-l"></div>
+            <div class="sm-leg-r"></div>
+            <div class="sm-arm"></div>
+            <div class="sm-gun"></div>
+          </div>
+          <div class="cust-fx-anim" data-anim="${p.styleMode}">
+            <span class="fx-dot d1"></span>
+            <span class="fx-dot d2"></span>
+            <span class="fx-dot d3"></span>
+            <span class="fx-dot d4"></span>
+            <span class="fx-ring"></span>
+          </div>
+        </div>
+      </aside>
+    `;
   }
 
   public render(snap: EngineSnapshot): void {
@@ -137,7 +196,7 @@ export class HUD {
           </button>
           <button id="nav-customize" class="tile">
             <strong>Customize</strong>
-            <span>Character • Weapon • Effects</span>
+            <span>Weapon &amp; Trail • Kill Effects</span>
           </button>
           <button id="nav-settings" class="tile">
             <strong>Settings</strong>
@@ -298,35 +357,43 @@ export class HUD {
               <strong>${m.name}</strong>
               <small>${m.description}</small>
             </div>
-            <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
-              ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
-            </button>
+            <div class="row-tight">
+              <button class="btn-preview btn-marker-preview" data-mid="${m.id}">👁 Preview</button>
+              <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
+              </button>
+            </div>
           </div>
         `;
       }).join('');
       content = `
         ${this.renderHeaderBar('customize', 'Customize / Weapon')}
         <h2>Weapon & Shot Trail</h2>
-        <div class="scroll-list">${list}</div>
-        <h3 style="margin:14px 0 6px;font-size:1.05rem;">Shot & Trail</h3>
-        <div class="scroll-list">${TRAIL_STYLES.map((t) => {
-          const owned = this.engine.economy.unlockedTrails.includes(t.id);
-          const equipped = this.engine.economy.equippedTrail.id === t.id;
-          return `
-            <div class="item-row ${t.isSpecial ? 'special' : ''}">
-              <div>
-                <strong>${t.name}</strong>
-                <small>${t.description}</small>
-              </div>
-              <div class="row-tight">
-                <button class="btn-preview btn-trail-preview" data-tid="${t.id}">👁 Shot</button>
-                <button class="btn-chip btn-trail ${equipped ? 'equipped' : ''}" data-tid="${t.id}">
-                  ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${t.cost}`}
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('')}</div>
+        <div class="cust-split">
+          <div class="cust-list-col">
+            <div class="scroll-list">${list}</div>
+            <h3 style="margin:14px 0 6px;font-size:1.05rem;">Shot & Trail</h3>
+            <div class="scroll-list">${TRAIL_STYLES.map((t) => {
+              const owned = this.engine.economy.unlockedTrails.includes(t.id);
+              const equipped = this.engine.economy.equippedTrail.id === t.id;
+              return `
+                <div class="item-row ${t.isSpecial ? 'special' : ''}">
+                  <div>
+                    <strong>${t.name}</strong>
+                    <small>${t.description}</small>
+                  </div>
+                  <div class="row-tight">
+                    <button class="btn-preview btn-trail-preview" data-tid="${t.id}">👁 Shot</button>
+                    <button class="btn-chip btn-trail ${equipped ? 'equipped' : ''}" data-tid="${t.id}">
+                      ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${t.cost}`}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>
+          </div>
+          ${this.renderSidePreviewStage()}
+        </div>
       `;
     } else if (this.screen === 'customize_effects') {
       const list = KILL_EFFECTS.map((k) => {
@@ -350,7 +417,12 @@ export class HUD {
       content = `
         ${this.renderHeaderBar('customize', 'Customize / Effects')}
         <h2>Effects</h2>
-        <div class="scroll-list">${list}</div>
+        <div class="cust-split">
+          <div class="cust-list-col">
+            <div class="scroll-list">${list}</div>
+          </div>
+          ${this.renderSidePreviewStage()}
+        </div>
       `;
     } else if (this.screen === 'settings') {
       content = `
@@ -877,14 +949,57 @@ export class HUD {
       });
     });
 
+    document.querySelectorAll('.btn-marker-preview').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = (btn as HTMLElement).dataset.mid;
+        const m = MARKER_SKINS.find((x) => x.id === mid);
+        if (!m) return;
+        this.previewPopup = {
+          kind: 'marker',
+          id: m.id,
+          title: m.name,
+          subtitle: 'Marker & Hopper Preview',
+          colorHex: '#' + m.bodyColor.toString(16).padStart(6, '0'),
+          secondaryHex: '#' + m.trailColor.toString(16).padStart(6, '0'),
+          styleMode: 'bolt'
+        };
+        this.render(this.engine.getSnapshot());
+      });
+    });
+
     document.querySelectorAll('.btn-trail-preview').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tid = (btn as HTMLElement).dataset.tid;
         const trail = TRAIL_STYLES.find((t) => t.id === tid);
-        if (trail) {
-          this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
-        }
+        if (!trail) return;
+        this.previewPopup = {
+          kind: 'trail',
+          id: trail.id,
+          title: trail.name,
+          subtitle: `Shot Trail (${trail.trailType})`,
+          colorHex: '#' + trail.color.toString(16).padStart(6, '0'),
+          styleMode: trail.trailType
+        };
+        this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
+        this.render(this.engine.getSnapshot());
       });
+    });
+
+    document.getElementById('btn-replay-side-preview')?.addEventListener('click', () => {
+      if (!this.previewPopup) return;
+      if (this.previewPopup.kind === 'trail') {
+        const trail = TRAIL_STYLES.find((t) => t.id === this.previewPopup?.id);
+        if (trail) this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
+      } else if (this.previewPopup.kind === 'effect') {
+        const fx = KILL_EFFECTS.find((k) => k.id === this.previewPopup?.id);
+        if (fx) this.engine.arena.previewKillEffect(fx);
+      }
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('btn-close-side-preview')?.addEventListener('click', () => {
+      this.previewPopup = null;
+      this.render(this.engine.getSnapshot());
     });
 
     document.querySelectorAll('.btn-trail').forEach((btn) => {
@@ -905,9 +1020,19 @@ export class HUD {
     document.querySelectorAll('.btn-fx-preview').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = (btn as HTMLElement).dataset.fid!;
-        this.screen = 'main';
+        const fx = KILL_EFFECTS.find((k) => k.id === id);
+        if (!fx) return;
+        this.previewPopup = {
+          kind: 'effect',
+          id: fx.id,
+          title: fx.name,
+          subtitle: `Kill Effect (${fx.effectType})`,
+          colorHex: '#' + fx.primaryColor.toString(16).padStart(6, '0'),
+          secondaryHex: '#' + fx.secondaryColor.toString(16).padStart(6, '0'),
+          styleMode: fx.effectType
+        };
+        this.engine.arena.previewKillEffect(fx);
         this.render(this.engine.getSnapshot());
-        this.engine.previewKillEffect(id);
       });
     });
 
