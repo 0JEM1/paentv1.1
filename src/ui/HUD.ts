@@ -208,7 +208,7 @@ export class HUD {
                 ${
                   rouletteUnlocked
                     ? `<button class="seg-btn btn-preset ${this.customPreset === 'roulette_dlc' ? 'active' : ''}" data-preset="roulette_dlc">Russian Roulette</button>`
-                    : `<button id="btn-open-dlc-store" class="seg-btn locked">ðŸ”’ Russian Roulette (Store)</button>`
+                    : `<button id="btn-open-dlc-store" class="seg-btn locked">🔒 Russian Roulette (Store)</button>`
                 }
               </div>
             `
@@ -450,7 +450,7 @@ export class HUD {
             <div class="panel-label">Tap 3D Tires or Toggle:</div>
             <div class="row">
               <button id="btn-mode-hide" class="ctrl-btn ${snap.classicSelectMode === 'hide' ? 'active-green' : ''}">
-                ðŸ›¡ï¸ Hide (#${snap.selectedHideSlot + 1})
+                🛡️ Hide (#${snap.selectedHideSlot + 1})
               </button>
               <button id="btn-mode-shoot" class="ctrl-btn ${snap.classicSelectMode === 'shoot' ? 'active-red' : ''}">
                 🎯 Aim (#${snap.selectedTargetSlot + 1})
@@ -469,9 +469,9 @@ export class HUD {
           <div class="hud-panel bottom-left">
             <div class="panel-label">Slot #${snap.rrSlotId + 1} (${snap.rrRole.toUpperCase()}):</div>
             <div class="row">
-              <button id="btn-rr-left" class="ctrl-btn ${snap.rrPendingMove === 'left' ? 'active-green' : ''}">â¬… Left</button>
+              <button id="btn-rr-left" class="ctrl-btn ${snap.rrPendingMove === 'left' ? 'active-green' : ''}">⬅ Left</button>
               <button id="btn-rr-stay" class="ctrl-btn ${snap.rrPendingMove === 'stay' ? 'active-green' : ''}">â¹ Stay</button>
-              <button id="btn-rr-right" class="ctrl-btn ${snap.rrPendingMove === 'right' ? 'active-green' : ''}">Right âž¡</button>
+              <button id="btn-rr-right" class="ctrl-btn ${snap.rrPendingMove === 'right' ? 'active-green' : ''}">Right ➡</button>
             </div>
           </div>
         `;
@@ -481,7 +481,7 @@ export class HUD {
         ? `
           <div class="row">
             <button id="btn-cycle-ally" class="ctrl-btn">Target Ally</button>
-            <button id="btn-use-shield" class="ctrl-btn" ${snap.rrShieldsLeft <= 0 ? 'disabled' : ''}>ðŸ›¡ï¸ Shield (${snap.rrShieldsLeft})</button>
+            <button id="btn-use-shield" class="ctrl-btn" ${snap.rrShieldsLeft <= 0 ? 'disabled' : ''}>🛡️ Shield (${snap.rrShieldsLeft})</button>
             <button id="btn-use-heal" class="ctrl-btn" ${snap.rrHealsLeft <= 0 ? 'disabled' : ''}>ðŸ’š Heal (${snap.rrHealsLeft})</button>
           </div>
         `
@@ -530,7 +530,7 @@ export class HUD {
         <div class="hud-panel bottom-right">
           ${healerButtons}
           <button id="btn-lock-in" class="btn-lock">
-            ${snap.screen === 'roulette' && snap.rrRole === 'shooter' ? 'ðŸ”¥ FIRE SHOT' : 'ðŸ”’ LOCK IN'}
+            ${snap.screen === 'roulette' && snap.rrRole === 'shooter' ? 'ðŸ”¥ FIRE SHOT' : '🔒 LOCK IN'}
           </button>
         </div>
 

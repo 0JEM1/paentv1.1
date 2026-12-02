@@ -72,7 +72,8 @@ export class GameEngine {
   private roomClient: RoomClient = new RoomClient();
   private customRoom: CustomRoomState;
   private onlineCustomMatch = false;
-  private pendingRemoteMove: { round: number; hideSlotId: number; targetSlotId: number } | null = null;
+  private pendingRemoteClassicMoves = new Map<string, { round: number; hideSlotId: number; targetSlotId: number }>();
+  private pendingRemoteRouletteMoves = new Map<string, { round: number; move: HiderMove; shooterTargetSlot: number }>();
   private localMoveSubmittedForRound = false;
   private matchMinutesSetting = 4;
   private matchSecondsLeft = 240;
