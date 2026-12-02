@@ -440,8 +440,8 @@ export class HUD {
       Math.min(100, (snap.phaseSecondsLeft / snap.phaseDuration) * 100)
     );
     const heartsStr =
-      'â¤ï¸'.repeat(snap.hearts) +
-      'ðŸ–¤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
+      '❤️'.repeat(snap.hearts) +
+      '🖤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
 
     const leftControls =
       snap.screen === 'classic'
