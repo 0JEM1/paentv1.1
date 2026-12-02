@@ -1,14 +1,5 @@
-import { defineConfig } from 'vite';
+﻿import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './',
-  server: {
-    host: true,
-    port: 5173
-  },
-  build: {
-    target: 'es2023',
-    outDir: 'dist',
-    assetsInlineLimit: 4096
-  }
+  base: '/paentv1.1/',
 });
