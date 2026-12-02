@@ -71,6 +71,9 @@ export class GameEngine {
 
   private roomClient: RoomClient = new RoomClient();
   private customRoom: CustomRoomState;
+  private onlineCustomMatch = false;
+  private pendingRemoteMove: { round: number; hideSlotId: number; targetSlotId: number } | null = null;
+  private localMoveSubmittedForRound = false;
   private matchMinutesSetting = 4;
   private matchSecondsLeft = 240;
   private phaseDuration = 10;
@@ -279,6 +282,11 @@ export class GameEngine {
     this.stopTimer();
     this.mode = 'classic';
     this.classicSubmode = submode;
+    if (submode !== this.customRoom.preset) {
+      this.onlineCustomMatch = false;
+    }
+    this.pendingRemoteMove = null;
+    this.localMoveSubmittedForRound = false;
     this.classic = new ClassicMode(submode);
     this.rr = null;
 
