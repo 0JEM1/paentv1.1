@@ -26,6 +26,63 @@ export interface KillEffectItem {
   description: string;
 }
 
+export type TrailStyleType = 'bolt' | 'streak' | 'helix' | 'plasma';
+
+export interface TrailStyleItem {
+  id: string;
+  name: string;
+  trailType: TrailStyleType;
+  cost: number;
+  isSpecial?: boolean;
+  color: number;
+  description: string;
+}
+
+export const TRAIL_STYLES: TrailStyleItem[] = [
+  {
+    id: 'trail_standard',
+    name: 'Cobalt Paint Bolt',
+    trailType: 'bolt',
+    cost: 0,
+    color: 0x38bdf8,
+    description: 'Crisp high-velocity paintball shot & clean trail.'
+  },
+  {
+    id: 'trail_venom_streak',
+    name: 'Venom Ribbon Trail',
+    trailType: 'streak',
+    cost: 150,
+    color: 0x4ade80,
+    description: 'Elongated neon green paint ribbon behind every shot.'
+  },
+  {
+    id: 'trail_helix_pulse',
+    name: 'Twin Helix Pulse',
+    trailType: 'helix',
+    cost: 350,
+    color: 0xe879f9,
+    description: 'Spinning dual-tone paintball spiral trail.'
+  },
+  {
+    id: 'trail_24k_plasma',
+    name: '24K Solar Tracer [SPECIAL]',
+    trailType: 'plasma',
+    cost: 800,
+    isSpecial: true,
+    color: 0xfacc15,
+    description: 'Specials Tier: Blazing golden tracer & heavy impact flash.'
+  },
+  {
+    id: 'trail_prism_beam',
+    name: 'Prism Hyper-Shot [SPECIAL]',
+    trailType: 'plasma',
+    cost: 1250,
+    isSpecial: true,
+    color: 0x22d3ee,
+    description: 'Specials Tier: High-energy cyan-violet tourney shot trail.'
+  }
+];
+
 export interface CosmeticItem {
   id: string;
   name: string;
@@ -160,6 +217,8 @@ interface SaveData {
   equippedMarker: string;
   unlockedKillEffects: string[];
   equippedKillEffect: string;
+  unlockedTrails: string[];
+  equippedTrail: string;
   unlockedCosmetics: string[];
   equippedSkin: string | null;
   equippedDecal: string | null;
@@ -299,6 +358,8 @@ export class Economy {
       equippedMarker: 'marker_standard',
       unlockedKillEffects: ['fx_splatter'],
       equippedKillEffect: 'fx_splatter',
+      unlockedTrails: ['trail_standard'],
+      equippedTrail: 'trail_standard',
       unlockedCosmetics: [],
       equippedSkin: null,
       equippedDecal: null,
@@ -368,6 +429,15 @@ export class Economy {
       KILL_EFFECTS.find((k) => k.id === this.data.equippedKillEffect) ??
       KILL_EFFECTS[0]
     );
+  }
+
+  public get unlockedTrails(): string[] {
+    return this.data.unlockedTrails ?? ['trail_standard'];
+  }
+
+  public get equippedTrail(): TrailStyleItem {
+    const id = this.data.equippedTrail ?? 'trail_standard';
+    return TRAIL_STYLES.find((t) => t.id === id) ?? TRAIL_STYLES[0];
   }
 
   public get unlockedCosmetics(): string[] {
@@ -487,6 +557,33 @@ export class Economy {
     }
     this.save();
     return { ok: true, message: `Applied ${item.name}` };
+  }
+
+  public buyOrEquipTrail(id: string): { ok: boolean; message: string } {
+    const item = TRAIL_STYLES.find((t) => t.id === id);
+    if (!item) return { ok: false, message: 'Shot trail not found.' };
+
+    const unlocked = this.unlockedTrails;
+    if (!this.data.unlockedTrails) this.data.unlockedTrails = [...unlocked];
+
+    if (this.data.unlockedTrails.includes(id)) {
+      this.data.equippedTrail = id;
+      this.save();
+      return { ok: true, message: `Equipped ${item.name}` };
+    }
+
+    if (this.data.coins < item.cost) {
+      return {
+        ok: false,
+        message: `Need ${item.cost - this.data.coins} more coins.`
+      };
+    }
+
+    this.data.coins -= item.cost;
+    this.data.unlockedTrails.push(id);
+    this.data.equippedTrail = id;
+    this.save();
+    return { ok: true, message: `Unlocked & equipped ${item.name}!` };
   }
 
   public recordSurvivalScore(rounds: number): void {

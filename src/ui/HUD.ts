@@ -1,4 +1,4 @@
-﻿import { COSMETICS, KILL_EFFECTS, MARKER_SKINS, ROULETTE_DLC_COST } from '../game/Economy';
+﻿import { COSMETICS, KILL_EFFECTS, MARKER_SKINS, ROULETTE_DLC_COST, TRAIL_STYLES } from '../game/Economy';
 import { ClassicSubmode } from '../game/ClassicMode';
 import { CustomPresetType, EngineSnapshot, GameEngine } from '../game/GameEngine';
 
@@ -284,30 +284,9 @@ export class HUD {
         ${this.renderHeaderBar('main', 'Customize')}
         <h2>Customize</h2>
         <div class="stack">
-          <button id="nav-cust-char" class="btn-secondary">Character</button>
-          <button id="nav-cust-weapon" class="btn-secondary">Weapon</button>
-          <button id="nav-cust-effects" class="btn-secondary">Effects</button>
+          <button id="nav-cust-weapon" class="btn-secondary">Weapon & Shot Trail</button>
+          <button id="nav-cust-effects" class="btn-secondary">Kill Effects</button>
         </div>
-      `;
-    } else if (this.screen === 'customize_character') {
-      const list = COSMETICS.map((c) => {
-        const owned = this.engine.economy.unlockedCosmetics.includes(c.id);
-        return `
-          <div class="item-row">
-            <div>
-              <strong>${c.name}</strong>
-              <small>${c.type === 'skin' ? 'Player Jersey Color' : 'Tire Stack Stripe'}</small>
-            </div>
-            <button class="btn-chip btn-cosmetic" data-cid="${c.id}">
-              ${owned ? 'Apply' : `🪙 ${c.cost}`}
-            </button>
-          </div>
-        `;
-      }).join('');
-      content = `
-        ${this.renderHeaderBar('customize', 'Customize / Character')}
-        <h2>Character</h2>
-        <div class="scroll-list">${list}</div>
       `;
     } else if (this.screen === 'customize_weapon') {
       const list = MARKER_SKINS.map((m) => {
@@ -327,8 +306,27 @@ export class HUD {
       }).join('');
       content = `
         ${this.renderHeaderBar('customize', 'Customize / Weapon')}
-        <h2>Weapon</h2>
+        <h2>Weapon & Shot Trail</h2>
         <div class="scroll-list">${list}</div>
+        <h3 style="margin:14px 0 6px;font-size:1.05rem;">Shot & Trail</h3>
+        <div class="scroll-list">${TRAIL_STYLES.map((t) => {
+          const owned = this.engine.economy.unlockedTrails.includes(t.id);
+          const equipped = this.engine.economy.equippedTrail.id === t.id;
+          return `
+            <div class="item-row ${t.isSpecial ? 'special' : ''}">
+              <div>
+                <strong>${t.name}</strong>
+                <small>${t.description}</small>
+              </div>
+              <div class="row-tight">
+                <button class="btn-preview btn-trail-preview" data-tid="${t.id}">👁 Shot</button>
+                <button class="btn-chip btn-trail ${equipped ? 'equipped' : ''}" data-tid="${t.id}">
+                  ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${t.cost}`}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('')}</div>
       `;
     } else if (this.screen === 'customize_effects') {
       const list = KILL_EFFECTS.map((k) => {
@@ -876,6 +874,30 @@ export class HUD {
         this.notice = res.message;
         if (res.ok) this.engine.sfx.playCoin();
         this.render(this.engine.getSnapshot());
+      });
+    });
+
+    document.querySelectorAll('.btn-trail-preview').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tid = (btn as HTMLElement).dataset.tid;
+        const trail = TRAIL_STYLES.find((t) => t.id === tid);
+        if (trail) {
+          this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
+        }
+      });
+    });
+
+    document.querySelectorAll('.btn-trail').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tid = (btn as HTMLElement).dataset.tid;
+        if (!tid) return;
+        const res = this.engine.economy.buyOrEquipTrail(tid);
+        this.statusMessage = res.message;
+        const trail = TRAIL_STYLES.find((t) => t.id === tid);
+        if (trail) {
+          this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
+        }
+        this.render();
       });
     });
 
