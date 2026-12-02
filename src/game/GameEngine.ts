@@ -25,6 +25,8 @@ export interface EngineSnapshot {
   loggedInUser: string | null;
   displayName: string;
   roomCode: string;
+  isPaused: boolean;
+  isOnlineMatch: boolean;
   customRoom: CustomRoomState;
   matchMinutesSetting: number;
   matchSecondsLeft: number;
@@ -75,6 +77,7 @@ export class GameEngine {
   private pendingRemoteClassicMoves = new Map<string, { round: number; hideSlotId: number; targetSlotId: number }>();
   private pendingRemoteRouletteMoves = new Map<string, { round: number; move: HiderMove; shooterTargetSlot: number }>();
   private localMoveSubmittedForRound = false;
+  private paused = false;
   private matchMinutesSetting = 4;
   private matchSecondsLeft = 240;
   private phaseDuration = 10;
@@ -368,6 +371,7 @@ export class GameEngine {
     this.suddenDeathTriggered = false;
     this.roundNumber = 1;
     this.resolving = false;
+    this.paused = false;
     this.classicSelectMode = 'shoot';
     this.bannerText =
       submode === 'survival'
@@ -686,8 +690,32 @@ export class GameEngine {
     }
   }
 
+  public togglePause(): boolean {
+    if (this.mode === 'menu' || this.onlineCustomMatch) return false;
+    this.paused = !this.paused;
+    if (this.paused) {
+      this.stopTimer();
+    } else {
+      this.startTimer();
+    }
+    this.emit();
+    return this.paused;
+  }
+
+  public setPaused(paused: boolean): void {
+    if (this.mode === 'menu' || this.onlineCustomMatch) return;
+    if (this.paused === paused) return;
+    this.paused = paused;
+    if (this.paused) {
+      this.stopTimer();
+    } else {
+      this.startTimer();
+    }
+    this.emit();
+  }
+
   public lockInTurn(): void {
-    if (this.resolving || this.mode === 'menu') return;
+    if (this.paused || this.resolving || this.mode === 'menu') return;
     this.sfx.playClick();
     if (this.mode === 'classic') {
       this.resolveClassicTurn();
@@ -1232,6 +1260,8 @@ export class GameEngine {
       loggedInUser: this.economy.currentUser,
       displayName: this.economy.displayName,
       roomCode: this.customRoom.code,
+      isPaused: this.paused,
+      isOnlineMatch: this.onlineCustomMatch,
       customRoom: { ...this.customRoom },
       matchMinutesSetting: this.matchMinutesSetting,
       matchSecondsLeft: this.matchSecondsLeft,

@@ -512,7 +512,8 @@ export class HUD {
         <div class="hud-top">
           <div class="hud-top-row">
             <button id="btn-exit-match" class="icon-btn">← Exit</button>
-            <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">â± ${this.formatClock(snap.matchSecondsLeft)}</span>
+            ${!snap.isOnlineMatch ? `<button id="btn-pause-match" class="icon-btn">${snap.isPaused ? '▶ Resume' : '⏸ Pause'}</button>` : ''}
+            <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">⏱ ${this.formatClock(snap.matchSecondsLeft)}</span>
             <span class="pill">${heartsStr}</span>
             <span class="pill gold">🪙 ${snap.coins}</span>
             <span class="pill">Room ${snap.roomCode}</span>
@@ -524,6 +525,19 @@ export class HUD {
             R${snap.roundNumber} • ${snap.phaseSecondsLeft}s • ${snap.bannerText}
           </div>
         </div>
+
+        ${snap.isPaused && !snap.isOnlineMatch ? `
+          <div class="end-overlay">
+            <div class="end-card">
+              <h2>Game Paused</h2>
+              <p>Timers are paused while you take a break.</p>
+              <div class="row">
+                <button id="btn-resume-overlay" class="btn-primary">Resume</button>
+                <button id="btn-pause-exit" class="btn-secondary">Exit Match</button>
+              </div>
+            </div>
+          </div>
+        ` : ''}
 
         ${leftControls}
 
@@ -761,6 +775,17 @@ export class HUD {
   }
 
   private bindInGameEvents(): void {
+    document.getElementById('btn-pause-match')?.addEventListener('click', () => {
+      this.engine.togglePause();
+    });
+    document.getElementById('btn-resume-overlay')?.addEventListener('click', () => {
+      this.engine.setPaused(false);
+    });
+    document.getElementById('btn-pause-exit')?.addEventListener('click', () => {
+      this.engine.setPaused(false);
+      this.engine.exitToMenu();
+    });
+
     document.getElementById('btn-exit-match')?.addEventListener('click', () => {
       this.endOverlay = null;
       this.screen = 'main';
