@@ -678,7 +678,13 @@ export class GameEngine {
   }
 
   private handleSlotTap(slotId: number): void {
-    if (this.resolving) return;
+    if (this.resolving) {
+      if (this.localMoveSubmittedForRound && this.onlineCustomMatch) {
+        this.bannerText = 'Move already locked in for this round';
+        this.emit();
+      }
+      return;
+    }
 
     if (this.mode === 'classic' && this.classic) {
       const slot = this.classic.slots[slotId];
@@ -801,7 +807,9 @@ export class GameEngine {
   ): void {
     if (!this.classic) return;
     this.resolving = true;
-    AIController.planClassicTurn(this.classic);
+    if (!this.onlineCustomMatch) {
+      AIController.planClassicTurn(this.classic);
+    }
 
     if (remoteMoves.length > 0) {
       const enemies = this.classic.combatants.filter((c) => !c.isHuman && c.hearts > 0);
@@ -909,7 +917,8 @@ export class GameEngine {
       const enemiesAlive = this.classic.combatants.filter(
         (c) => c.team !== me.team && c.hearts > 0
       );
-      if (me.hearts <= 0) {
+      const myActiveSlots = this.classic.slots.filter((s) => s.ownerTeam === me.team && s.active);
+      if (me.hearts <= 0 || myActiveSlots.length === 0) {
         if (this.classicSubmode === 'survival') {
           this.economy.recordSurvivalScore(this.classic.survivalWave - 1);
         }
@@ -920,7 +929,7 @@ export class GameEngine {
           detail:
             this.classicSubmode === 'survival'
               ? `You survived ${this.classic.survivalWave - 1} waves in Survival Campaign.`
-              : 'Your team ran out of hearts.',
+              : myActiveSlots.length === 0 ? 'All of your cover slots were destroyed!' : 'Your team ran out of hearts.',
           coinsEarned: coinsEarnedThisTurn,
           canSecondChance:
             this.classicSubmode === 'survival' && !this.classic.secondChanceUsed
