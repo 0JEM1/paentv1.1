@@ -417,7 +417,7 @@ export class HUD {
     this.root.innerHTML = `
       <div class="shell">
         <header class="top-bar">
-          <div class="brand">PÃ†NT <span class="ver">v1.1</span></div>
+          <div class="brand">Pænt <span class="ver">v1.1</span></div>
           <div class="top-badges">
             <span class="pill">👤 ${snap.displayName}</span>
             <span class="pill gold">🪙 ${snap.coins}</span>
@@ -702,6 +702,10 @@ document.getElementById('auth-submit')?.addEventListener('click', () => {
       const pass = (document.getElementById('auth-pass') as HTMLInputElement)?.value ?? '';
       const res = this.engine.loginAccount(user, pass, this.authMode === 'register');
       this.notice = res.message;
+      if (res.ok) {
+        this.go('main');
+        return;
+      }
       if (res.ok) {
         this.go('main');
         return;
