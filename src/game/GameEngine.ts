@@ -92,6 +92,8 @@ export class GameEngine {
   private rr: RussianRouletteMode | null = null;
 
   private roomClient: RoomClient = new RoomClient();
+  public roomDirectory: CustomRoomListing[] = [];
+  private lobbyCountdownHandle: number | null = null;
   private customRoom: CustomRoomState;
   private onlineCustomMatch = false;
   private pendingRemoteClassicMoves = new Map<string, { round: number; hideSlotId: number; targetSlotId: number }>();
@@ -129,14 +131,20 @@ export class GameEngine {
     this.sfx = sfx;
     this.economy = economy;
 
+    const initName = this.getOnlinePlayerName();
     this.customRoom = {
       code: this.randomCode(),
-      hostName: this.getOnlinePlayerName(),
+      hostName: initName,
       preset: '2v2',
+      visibility: 'public',
+      password: null,
       guestConnected: false,
       guestName: null,
-      members: [this.getOnlinePlayerName()],
-      memberCount: 1
+      members: [initName],
+      memberCount: 1,
+      maxPlayers: 4,
+      readyMap: { [initName]: true },
+      countdownSeconds: null
     };
 
     this.roomClient.connect((msg) => this.handleRoomMessage(msg));
