@@ -90,7 +90,7 @@ export class HUD {
 
   private renderAuthView(snap: EngineSnapshot, backTo?: MenuScreen): string {
     return `
-      ${this.renderHeaderBar(backTo, backTo ? 'Settings / Account' : 'Account Login')}
+      ${this.renderHeaderBar(backTo ?? (snap.loggedInUser ? 'main' : undefined), backTo ? 'Settings / Account' : 'Account Login')}
       <h2>${this.authMode === 'login' ? 'Sign In' : 'Create Account'}</h2>
       <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? '• Saved Account' : '• Guest'}</p>
 
