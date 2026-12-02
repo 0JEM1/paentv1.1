@@ -17,7 +17,6 @@ export interface CustomRoomListing {
   hostName: string;
   preset: CustomPresetType;
   visibility: RoomVisibilityType;
-  password: string | null;
   members: string[];
   memberCount: number;
   maxPlayers: number;
@@ -30,7 +29,6 @@ export interface CustomRoomState {
   hostName: string;
   preset: CustomPresetType;
   visibility: RoomVisibilityType;
-  password: string | null;
   guestConnected: boolean;
   guestName: string | null;
   members: string[];
@@ -139,7 +137,6 @@ export class GameEngine {
       hostName: initName,
       preset: '2v2',
       visibility: 'public',
-      password: null,
       guestConnected: false,
       guestName: null,
       members: [initName],
@@ -218,7 +215,6 @@ export class GameEngine {
       hostName: this.customRoom.hostName,
       preset: this.customRoom.preset,
       visibility: this.customRoom.visibility,
-      password: this.customRoom.password,
       members: [...this.customRoom.members],
       memberCount: this.customRoom.memberCount,
       maxPlayers,
@@ -471,18 +467,13 @@ export class GameEngine {
   }
 
   public createCustomRoom(
-    preset: CustomPresetType,
-    visibility: RoomVisibilityType = 'public',
-    password: string | null = null
-  ): CustomRoomState {
+    preset: CustomPresetType, visibility: RoomVisibilityType = 'public'): CustomRoomState {
     const me = this.getOnlinePlayerName();
-    const cleanPass = visibility === 'private' && password ? password.trim() : null;
     this.customRoom = {
       code: this.randomCode(),
       hostName: me,
       preset,
       visibility,
-      password: cleanPass,
       guestConnected: false,
       guestName: null,
       members: [me],
@@ -514,17 +505,12 @@ export class GameEngine {
     this.emit();
   }
 
-  public joinCustomRoom(codeRaw: string, passwordInput?: string): { ok: boolean; message: string } {
+  public joinCustomRoom(codeRaw: string): { ok: boolean; message: string } {
     const clean = codeRaw.trim().toUpperCase().slice(0, 4);
     if (clean.length !== 4) {
       return { ok: false, message: 'Enter a 4-character room code.' };
     }
     const existing = this.roomDirectory.find((r) => r.code === clean);
-    if (existing && existing.visibility === 'private' && existing.password) {
-      if ((passwordInput ?? '').trim() !== existing.password) {
-        return { ok: false, message: 'Incorrect password for private room.' };
-      }
-    }
     const me = this.getOnlinePlayerName();
     const members = existing
       ? Array.from(new Set([...existing.members, me]))
@@ -534,7 +520,6 @@ export class GameEngine {
       hostName: existing ? existing.hostName : me,
       preset: existing ? existing.preset : this.customRoom.preset,
       visibility: existing ? existing.visibility : 'public',
-      password: existing ? existing.password : null,
       guestConnected: members.some((m) => m !== me),
       guestName: members.find((m) => m !== me) ?? null,
       members,
@@ -717,11 +702,10 @@ export class GameEngine {
 
   private handleOpponentLeftMatch(leftName: string): void {
     if (!this.onlineCustomMatch && this.mode === 'menu') return;
-    this.onlineCustomMatch = false;
     this.localMoveSubmittedForRound = false;
     this.pendingRemoteClassicMoves.clear();
     this.pendingRemoteRouletteMoves.clear();
-    this.bannerText = `${leftName} left the match — continuing against a bot!`;
+    this.bannerText = `${leftName} left the match — waiting for opponent...`;
     this.emit();
   }
 
@@ -1346,7 +1330,9 @@ export class GameEngine {
   ): void {
     if (!this.rr) return;
     this.resolving = true;
-    AIController.planRussianRouletteHiders(this.rr);
+    if (!this.onlineCustomMatch) {
+      AIController.planRussianRouletteHiders(this.rr);
+    }
 
     if (remoteMoves.length > 0) {
       const otherPlayers = this.rr.players.filter((p) => p.id !== 'you' && !p.eliminated);
@@ -1415,7 +1401,11 @@ export class GameEngine {
       }
     }
 
-    AIController.planRussianRouletteShooter(this.rr);
+    if (!this.onlineCustomMatch) {
+
+      AIController.planRussianRouletteShooter(this.rr);
+
+    }
     this.syncRouletteAvatars();
 
     const targetSlotId = this.rr.shooterTargetSlot;

@@ -38,7 +38,6 @@ export class HUD {
   private guestOnlineAcknowledged = false;
   private customSubView: 'hub' | 'create' | 'join' = 'hub';
   private customVisibility: 'public' | 'private' = 'public';
-  private customPassword = '';
   private customTab: 'teams' | 'ffa' = 'teams';
   private customPreset: CustomPresetType = '1v1';
   private endOverlay: {
@@ -266,7 +265,7 @@ export class HUD {
           <h2>Create Room</h2>
           <div class="seg-row">
             <button id="cvis-public" class="seg-btn ${this.customVisibility === 'public' ? 'active' : ''}">Public</button>
-            <button id="cvis-private" class="seg-btn ${this.customVisibility === 'private' ? 'active' : ''}">Private (Password)</button>
+            <button id="cvis-private" class="seg-btn ${this.customVisibility === 'private' ? 'active' : ''}">Private</button>
           </div>
           ${this.customVisibility === 'private'
             ? `<div class="join-row"><input id="room-pass-input" class="field" type="password" placeholder="Set room password" value="${this.customPassword}" /></div>`
@@ -308,7 +307,7 @@ export class HUD {
                   ${r.visibility === 'private'
                     ? `<input id="join-pass-${r.code}" class="field" type="password" placeholder="Room password" />`
                     : ''}
-                  <button class="btn-primary btn-join-listed" data-code="${r.code}" data-private="${r.visibility === 'private' ? '1' : '0'}">Join Room</button>
+                  <button class="btn-primary btn-join-listed" data-code="${r.code}">Join Room</button>
                 </div>
               </div>
             `).join('')
@@ -319,7 +318,6 @@ export class HUD {
           <h2>Join Room</h2>
           <div class="join-row">
             <input id="room-join-input" class="field" maxlength="4" placeholder="4-char room code" />
-            <input id="room-join-pass" class="field" type="password" placeholder="Password (if private)" />
             <button id="room-join-btn" class="btn-secondary">Join Code</button>
           </div>
           <div class="stack">${roomRowsHtml}</div>
@@ -761,7 +759,6 @@ export class HUD {
 
     document.getElementById('cvis-public')?.addEventListener('click', () => {
       this.customVisibility = 'public';
-      this.customPassword = '';
       this.render(this.engine.getSnapshot());
     });
 
@@ -784,11 +781,7 @@ export class HUD {
     document.querySelectorAll('.btn-join-listed').forEach((btn) => {
       btn.addEventListener('click', () => {
         const code = (btn as HTMLElement).dataset.code || '';
-        const isPriv = (btn as HTMLElement).dataset.private === '1';
-        const passVal = isPriv
-          ? ((document.getElementById(`join-pass-${code}`) as HTMLInputElement | null)?.value ?? '')
-          : '';
-        const res = this.engine.joinCustomRoom(code, passVal);
+        const res = this.engine.joinCustomRoom(code);
         this.notice = res.message;
         this.render(this.engine.getSnapshot());
       });
@@ -801,9 +794,7 @@ export class HUD {
         this.render(this.engine.getSnapshot());
         return;
       }
-      const passInput = (document.getElementById('room-pass-input') as HTMLInputElement | null)?.value ?? this.customPassword;
-      this.customPassword = passInput;
-      const room = this.engine.createCustomRoom(this.customPreset, this.customVisibility, passInput);
+      const room = this.engine.createCustomRoom(this.customPreset, this.customVisibility);
       this.engine.sfx.playClick();
       this.notice = 'Created room ' + room.code + ' as ' + this.engine.getGuestOnlineLabel();
       this.render(this.engine.getSnapshot());
