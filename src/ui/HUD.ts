@@ -636,7 +636,7 @@ export class HUD {
       }
       const res = this.engine.startCustomRoomMatch(this.customPreset);
       this.notice = res.message;
-      this.render();
+      this.render(this.engine.getSnapshot());
     });
 
     // Customize
