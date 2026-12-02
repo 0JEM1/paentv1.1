@@ -1,0 +1,798 @@
+import { COSMETICS, KILL_EFFECTS, MARKER_SKINS, ROULETTE_DLC_COST } from '../game/Economy';
+import { ClassicSubmode } from '../game/ClassicMode';
+import { CustomPresetType, EngineSnapshot, GameEngine } from '../game/GameEngine';
+
+type MenuScreen =
+  | 'main'
+  | 'login'
+  | 'play'
+  | 'play_solo'
+  | 'play_customs'
+  | 'customize'
+  | 'customize_character'
+  | 'customize_weapon'
+  | 'customize_effects'
+  | 'settings'
+  | 'settings_account'
+  | 'settings_store'
+  | 'settings_display'
+  | 'settings_terms'
+  | 'settings_help'
+  | 'board';
+
+export class HUD {
+  private root: HTMLElement;
+  private engine: GameEngine;
+  private screen: MenuScreen = 'main';
+  private authMode: 'login' | 'register' = 'login';
+  private notice: string | null = null;
+  private customTab: 'teams' | 'ffa' = 'teams';
+  private customPreset: CustomPresetType = '2v2';
+  private endOverlay: {
+    victory: boolean;
+    title: string;
+    detail: string;
+    coinsEarned: number;
+    canSecondChance: boolean;
+  } | null = null;
+
+  constructor(root: HTMLElement, engine: GameEngine) {
+    this.root = root;
+    this.engine = engine;
+
+    if (!this.engine.economy.currentUser) {
+      this.screen = 'login';
+    }
+
+    this.engine.onStateChange = (snap) => this.render(snap);
+    this.engine.onMatchEnd = (summary) => {
+      this.endOverlay = summary;
+      this.render(this.engine.getSnapshot());
+    };
+
+    this.render(this.engine.getSnapshot());
+  }
+
+  private formatClock(totalSeconds: number): string {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  private go(next: MenuScreen): void {
+    this.notice = null;
+    this.screen = next;
+    this.engine.sfx.playClick();
+    this.render(this.engine.getSnapshot());
+  }
+
+  public render(snap: EngineSnapshot): void {
+    if (snap.screen === 'menu') {
+      this.renderMenu(snap);
+    } else {
+      this.renderInGame(snap);
+    }
+  }
+
+  private renderHeaderBar(backTo?: MenuScreen, crumb?: string): string {
+    return `
+      <div class="nav-bar">
+        ${
+          backTo
+            ? `<button id="btn-back" class="btn-back" data-to="${backTo}">← Back</button>`
+            : `<span></span>`
+        }
+        ${crumb ? `<span class="crumb">${crumb}</span>` : ''}
+      </div>
+    `;
+  }
+
+  private renderAuthView(snap: EngineSnapshot, backTo?: MenuScreen): string {
+    return `
+      ${this.renderHeaderBar(backTo, backTo ? 'Settings / Account' : 'Account Login')}
+      <h2>${this.authMode === 'login' ? 'Sign In' : 'Create Account'}</h2>
+      <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? '• Saved Account' : '• Guest'}</p>
+
+      <div class="seg-row">
+        <button id="auth-tab-login" class="seg-btn ${this.authMode === 'login' ? 'active' : ''}">Sign In</button>
+        <button id="auth-tab-register" class="seg-btn ${this.authMode === 'register' ? 'active' : ''}">Register</button>
+      </div>
+
+      <div class="stack">
+        <input id="auth-user" class="field" placeholder="Username" value="${snap.loggedInUser ?? ''}" />
+        <input id="auth-pass" type="password" class="field" placeholder="Passcode (3+ chars)" />
+        <button id="auth-submit" class="btn-primary">
+          ${this.authMode === 'login' ? 'Sign In' : 'Create & Sign In'}
+        </button>
+        ${
+          snap.loggedInUser
+            ? `<button id="auth-logout" class="btn-secondary">Sign Out</button>`
+            : `<button id="auth-guest" class="btn-ghost-wide">Play as Guest</button>`
+        }
+      </div>
+    `;
+  }
+
+  private renderMenu(snap: EngineSnapshot): void {
+    const noticeBox = this.notice ? `<div class="notice">${this.notice}</div>` : '';
+    let content = '';
+
+    if (this.screen === 'login') {
+      content = this.renderAuthView(snap);
+    } else if (this.screen === 'main') {
+      content = `
+        <h1 class="title">Pænt</h1>
+        <p class="subtitle">Signed in as <strong>${snap.displayName}</strong></p>
+        <div class="main-grid">
+          <button id="nav-play" class="tile tile-primary">
+            <strong>Play</strong>
+            <span>Solo Offline &amp; Custom Rooms</span>
+          </button>
+          <button id="nav-customize" class="tile">
+            <strong>Customize</strong>
+            <span>Character • Weapon • Effects</span>
+          </button>
+          <button id="nav-settings" class="tile">
+            <strong>Settings</strong>
+            <span>Account • Store • Audio • Help</span>
+          </button>
+          <button id="nav-board" class="tile">
+            <strong>Board</strong>
+            <span>Survival Campaign Waves</span>
+          </button>
+        </div>
+      `;
+    } else if (this.screen === 'play') {
+      content = `
+        ${this.renderHeaderBar('main', 'Play')}
+        <h2>Play</h2>
+        <p class="subtitle">Offline Solo modes against bots or Custom rooms with a friend.</p>
+        <div class="stack">
+          <button id="nav-play-solo" class="btn-primary">Solo (Offline vs. Bots)</button>
+          <button id="nav-play-customs" class="btn-secondary">Customs (Create / Join Room)</button>
+        </div>
+      `;
+    } else if (this.screen === 'play_solo') {
+      content = `
+        ${this.renderHeaderBar('play', 'Play / Solo')}
+        <h2>Solo (Offline)</h2>
+        <p class="subtitle">Play solo against AI bots.</p>
+        <div class="stack">
+          <button class="btn-primary btn-solo" data-mode="1v1">1v1</button>
+          <button class="btn-secondary btn-solo" data-mode="survival">Survival Campaign</button>
+          <button class="btn-secondary btn-solo" data-mode="2v2">2v2</button>
+        </div>
+      `;
+    } else if (this.screen === 'play_customs') {
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${snap.roomCode}`;
+      const rouletteUnlocked = snap.unlockedRouletteDlc;
+
+      content = `
+        ${this.renderHeaderBar('play', 'Play / Customs')}
+        <h2>Customs</h2>
+
+        <div class="room-card">
+          <div class="room-head">
+            <span>Room: <strong class="room-code">${snap.roomCode}</strong></span>
+            <span class="room-peer">${
+              snap.customRoom.guestConnected
+                ? `🟢 Connected (${snap.customRoom.guestName ?? 'Friend'})`
+                : '🟡 Ready for Friend'
+            }</span>
+          </div>
+          <div class="row">
+            <button id="room-create" class="btn-secondary">Create Room</button>
+            <button id="room-copy" class="btn-primary">Copy Invite Link</button>
+          </div>
+          <div class="join-row">
+            <input id="room-join-input" class="field" maxlength="4" placeholder="4-char room code" />
+            <button id="room-join-btn" class="btn-secondary">Join</button>
+          </div>
+          <small class="invite-url">${inviteUrl}</small>
+        </div>
+
+        <div class="seg-row">
+          <button id="ctab-teams" class="seg-btn ${this.customTab === 'teams' ? 'active' : ''}">Teams</button>
+          <button id="ctab-ffa" class="seg-btn ${this.customTab === 'ffa' ? 'active' : ''}">FFA</button>
+        </div>
+
+        ${
+          this.customTab === 'teams'
+            ? `
+              <div class="seg-row">
+                <button class="seg-btn btn-preset ${this.customPreset === '2v2' ? 'active' : ''}" data-preset="2v2">2v2</button>
+                <button class="seg-btn btn-preset ${this.customPreset === '2v2v2' ? 'active' : ''}" data-preset="2v2v2">2v2v2</button>
+                <button class="seg-btn btn-preset ${this.customPreset === '4v4' ? 'active' : ''}" data-preset="4v4">4v4</button>
+              </div>
+            `
+            : `
+              <div class="seg-row">
+                <button class="seg-btn btn-preset ${this.customPreset === 'ffa8' ? 'active' : ''}" data-preset="ffa8">8 Player</button>
+                ${
+                  rouletteUnlocked
+                    ? `<button class="seg-btn btn-preset ${this.customPreset === 'roulette_dlc' ? 'active' : ''}" data-preset="roulette_dlc">Russian Roulette</button>`
+                    : `<button id="btn-open-dlc-store" class="seg-btn locked">🔒 Russian Roulette (Store)</button>`
+                }
+              </div>
+            `
+        }
+
+        <button id="btn-start-custom" class="btn-primary full-btn">
+          Start ${this.customPreset === 'roulette_dlc' ? 'Russian Roulette' : this.customPreset.toUpperCase()}
+        </button>
+      `;
+    } else if (this.screen === 'customize') {
+      content = `
+        ${this.renderHeaderBar('main', 'Customize')}
+        <h2>Customize</h2>
+        <div class="stack">
+          <button id="nav-cust-char" class="btn-secondary">Character</button>
+          <button id="nav-cust-weapon" class="btn-secondary">Weapon</button>
+          <button id="nav-cust-effects" class="btn-secondary">Effects</button>
+        </div>
+      `;
+    } else if (this.screen === 'customize_character') {
+      const list = COSMETICS.map((c) => {
+        const owned = this.engine.economy.unlockedCosmetics.includes(c.id);
+        return `
+          <div class="item-row">
+            <div>
+              <strong>${c.name}</strong>
+              <small>${c.type === 'skin' ? 'Player Jersey Color' : 'Tire Stack Stripe'}</small>
+            </div>
+            <button class="btn-chip btn-cosmetic" data-cid="${c.id}">
+              ${owned ? 'Apply' : `🪙 ${c.cost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+      content = `
+        ${this.renderHeaderBar('customize', 'Customize / Character')}
+        <h2>Character</h2>
+        <div class="scroll-list">${list}</div>
+      `;
+    } else if (this.screen === 'customize_weapon') {
+      const list = MARKER_SKINS.map((m) => {
+        const owned = this.engine.economy.unlockedMarkers.includes(m.id);
+        const equipped = this.engine.economy.equippedMarker.id === m.id;
+        return `
+          <div class="item-row ${m.isSpecial ? 'special' : ''}">
+            <div>
+              <strong>${m.name}</strong>
+              <small>${m.description}</small>
+            </div>
+            <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
+              ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+      content = `
+        ${this.renderHeaderBar('customize', 'Customize / Weapon')}
+        <h2>Weapon</h2>
+        <div class="scroll-list">${list}</div>
+      `;
+    } else if (this.screen === 'customize_effects') {
+      const list = KILL_EFFECTS.map((k) => {
+        const owned = this.engine.economy.unlockedKillEffects.includes(k.id);
+        const equipped = this.engine.economy.equippedKillEffect.id === k.id;
+        return `
+          <div class="item-row ${k.isSpecial ? 'special' : ''}">
+            <div>
+              <strong>${k.name}</strong>
+              <small>${k.description}</small>
+            </div>
+            <div class="row-tight">
+              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
+              <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      content = `
+        ${this.renderHeaderBar('customize', 'Customize / Effects')}
+        <h2>Effects</h2>
+        <div class="scroll-list">${list}</div>
+      `;
+    } else if (this.screen === 'settings') {
+      content = `
+        ${this.renderHeaderBar('main', 'Settings')}
+        <h2>Settings</h2>
+        <div class="stack">
+          <button id="nav-set-account" class="btn-secondary">Account</button>
+          <button id="nav-set-store" class="btn-secondary">Store</button>
+          <button id="nav-set-display" class="btn-secondary">Display and Sound</button>
+          <button id="nav-set-terms" class="btn-secondary">Terms and Agreement</button>
+          <button id="nav-set-help" class="btn-secondary">Help</button>
+        </div>
+      `;
+    } else if (this.screen === 'settings_account') {
+      content = this.renderAuthView(snap, 'settings');
+    } else if (this.screen === 'settings_store') {
+      const dlcItem = `
+        <div class="item-row special">
+          <div>
+            <strong>Russian Roulette (FFA Pack)</strong>
+            <small>Unlocks Russian Roulette under Play &rarr; Customs &rarr; FFA.</small>
+          </div>
+          <button id="btn-buy-roulette-dlc" class="btn-chip ${snap.unlockedRouletteDlc ? 'equipped' : ''}">
+            ${snap.unlockedRouletteDlc ? 'Unlocked' : `🪙 ${ROULETTE_DLC_COST}`}
+          </button>
+        </div>
+      `;
+
+      const markerItems = MARKER_SKINS.filter((m) => m.cost > 0)
+        .map((m) => {
+          const owned = this.engine.economy.unlockedMarkers.includes(m.id);
+          const equipped = this.engine.economy.equippedMarker.id === m.id;
+          return `
+            <div class="item-row ${m.isSpecial ? 'special' : ''}">
+              <div><strong>${m.name}</strong><small>${m.description}</small></div>
+              <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      const fxItems = KILL_EFFECTS.filter((k) => k.cost > 0)
+        .map((k) => {
+          const owned = this.engine.economy.unlockedKillEffects.includes(k.id);
+          const equipped = this.engine.economy.equippedKillEffect.id === k.id;
+          return `
+            <div class="item-row ${k.isSpecial ? 'special' : ''}">
+              <div><strong>${k.name}</strong><small>${k.description}</small></div>
+              <div class="row-tight">
+                <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
+                <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
+                  ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      content = `
+        ${this.renderHeaderBar('settings', 'Settings / Store')}
+        <h2>Store</h2>
+        <div class="scroll-list">
+          ${dlcItem}
+          ${markerItems}
+          ${fxItems}
+        </div>
+      `;
+    } else if (this.screen === 'settings_display') {
+      content = `
+        ${this.renderHeaderBar('settings', 'Settings / Display & Sound')}
+        <h2>Display and Sound</h2>
+        <div class="stack">
+          <button id="btn-audio-toggle" class="btn-secondary">
+            Sound FX: ${this.engine.sfx.muted ? 'Muted' : 'On'}
+          </button>
+          <label class="field-label">Match Length:
+            <select id="sel-match-length" class="field">
+              <option value="3" ${snap.matchMinutesSetting === 3 ? 'selected' : ''}>3 Minutes</option>
+              <option value="4" ${snap.matchMinutesSetting === 4 ? 'selected' : ''}>4 Minutes</option>
+              <option value="5" ${snap.matchMinutesSetting === 5 ? 'selected' : ''}>5 Minutes</option>
+            </select>
+          </label>
+          <button id="btn-cam-reset" class="btn-ghost-wide">Reset Camera</button>
+        </div>
+      `;
+    } else if (this.screen === 'settings_terms') {
+      content = `
+        ${this.renderHeaderBar('settings', 'Settings / Terms & Agreement')}
+        <h2>Terms and Agreement</h2>
+        <div class="info-box">
+          <p>Coins, unlocks, and accounts in Paentv1.1 are stored locally in your browser for gameplay and testing.</p>
+          <p>Virtual currency has no real-world monetary value.</p>
+        </div>
+      `;
+    } else if (this.screen === 'settings_help') {
+      content = `
+        ${this.renderHeaderBar('settings', 'Settings / Help')}
+        <h2>Help</h2>
+        <div class="info-box">
+          <p><strong>Solo:</strong> Offline bot matches (1v1, Survival Campaign, 2v2).</p>
+          <p><strong>Customs:</strong> Create or join a 4-character room code to test with a friend. Buy Russian Roulette in <em>Settings &rarr; Store</em> to play it under <em>FFA</em>.</p>
+          <p><strong>Arena:</strong> Tap friendly cover to hide, tap enemy cover to aim, and press <em>Lock In</em>.</p>
+        </div>
+      `;
+    } else if (this.screen === 'board') {
+      const rows = this.engine.economy.leaderboard
+        .map(
+          (entry, idx) =>
+            `<li><span>#${idx + 1} ${entry.name}</span><strong>${entry.rounds} Waves</strong></li>`
+        )
+        .join('');
+      content = `
+        ${this.renderHeaderBar('main', 'Board')}
+        <h2>Board — Survival Campaign</h2>
+        <ul class="board-list">${rows}</ul>
+      `;
+    }
+
+    this.root.innerHTML = `
+      <div class="shell">
+        <header class="top-bar">
+          <div class="brand">PÆNT <span class="ver">v1.1</span></div>
+          <div class="top-badges">
+            <span class="pill">👤 ${snap.displayName}</span>
+            <span class="pill gold">🪙 ${snap.coins}</span>
+            <button id="btn-mute-top" class="icon-btn">${this.engine.sfx.muted ? '🔇' : '🔊'}</button>
+          </div>
+        </header>
+
+        <main class="panel">
+          ${noticeBox}
+          ${content}
+        </main>
+      </div>
+    `;
+
+    this.bindMenuEvents();
+  }
+
+  private renderInGame(snap: EngineSnapshot): void {
+    const pct = Math.max(
+      0,
+      Math.min(100, (snap.phaseSecondsLeft / snap.phaseDuration) * 100)
+    );
+    const heartsStr =
+      '❤️'.repeat(snap.hearts) +
+      '🖤'.repeat(Math.max(0, snap.maxHearts - snap.hearts));
+
+    const leftControls =
+      snap.screen === 'classic'
+        ? `
+          <div class="hud-panel bottom-left">
+            <div class="panel-label">Tap 3D Tires or Toggle:</div>
+            <div class="row">
+              <button id="btn-mode-hide" class="ctrl-btn ${snap.classicSelectMode === 'hide' ? 'active-green' : ''}">
+                🛡️ Hide (#${snap.selectedHideSlot + 1})
+              </button>
+              <button id="btn-mode-shoot" class="ctrl-btn ${snap.classicSelectMode === 'shoot' ? 'active-red' : ''}">
+                🎯 Aim (#${snap.selectedTargetSlot + 1})
+              </button>
+            </div>
+          </div>
+        `
+        : snap.rrRole === 'shooter'
+        ? `
+          <div class="hud-panel bottom-left">
+            <div class="telemetry-box">${snap.rrTelemetryHint}</div>
+            <div class="panel-label">Tap perimeter tire stack (Target: #${snap.rrShooterTarget + 1})</div>
+          </div>
+        `
+        : `
+          <div class="hud-panel bottom-left">
+            <div class="panel-label">Slot #${snap.rrSlotId + 1} (${snap.rrRole.toUpperCase()}):</div>
+            <div class="row">
+              <button id="btn-rr-left" class="ctrl-btn ${snap.rrPendingMove === 'left' ? 'active-green' : ''}">⬅ Left</button>
+              <button id="btn-rr-stay" class="ctrl-btn ${snap.rrPendingMove === 'stay' ? 'active-green' : ''}">⏹ Stay</button>
+              <button id="btn-rr-right" class="ctrl-btn ${snap.rrPendingMove === 'right' ? 'active-green' : ''}">Right ➡</button>
+            </div>
+          </div>
+        `;
+
+    const healerButtons =
+      snap.screen === 'roulette' && snap.rrRole === 'healer'
+        ? `
+          <div class="row">
+            <button id="btn-cycle-ally" class="ctrl-btn">Target Ally</button>
+            <button id="btn-use-shield" class="ctrl-btn" ${snap.rrShieldsLeft <= 0 ? 'disabled' : ''}>🛡️ Shield (${snap.rrShieldsLeft})</button>
+            <button id="btn-use-heal" class="ctrl-btn" ${snap.rrHealsLeft <= 0 ? 'disabled' : ''}>💚 Heal (${snap.rrHealsLeft})</button>
+          </div>
+        `
+        : '';
+
+    const endDialog = this.endOverlay
+      ? `
+        <div class="modal-backdrop">
+          <div class="modal-card">
+            <h2>${this.endOverlay.title}</h2>
+            <p>${this.endOverlay.detail}</p>
+            <p class="gold">Coins Earned: 🪙 +${this.endOverlay.coinsEarned}</p>
+            <div class="row" style="margin-top:12px;">
+              ${
+                this.endOverlay.canSecondChance
+                  ? `<button id="btn-second-chance" class="btn-secondary">Second Chance Revive</button>`
+                  : ''
+              }
+              <button id="btn-back-menu" class="btn-primary">Main Menu</button>
+            </div>
+          </div>
+        </div>
+      `
+      : '';
+
+    this.root.innerHTML = `
+      <div class="hud-shell">
+        <div class="hud-top">
+          <div class="hud-top-row">
+            <button id="btn-exit-match" class="icon-btn">← Exit</button>
+            <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">⏱ ${this.formatClock(snap.matchSecondsLeft)}</span>
+            <span class="pill">${heartsStr}</span>
+            <span class="pill gold">🪙 ${snap.coins}</span>
+            <span class="pill">Room ${snap.roomCode}</span>
+          </div>
+          <div class="phase-track">
+            <div class="phase-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="banner-strip">
+            R${snap.roundNumber} • ${snap.phaseSecondsLeft}s • ${snap.bannerText}
+          </div>
+        </div>
+
+        ${leftControls}
+
+        <div class="hud-panel bottom-right">
+          ${healerButtons}
+          <button id="btn-lock-in" class="btn-lock">
+            ${snap.screen === 'roulette' && snap.rrRole === 'shooter' ? '🔥 FIRE SHOT' : '🔒 LOCK IN'}
+          </button>
+        </div>
+
+        ${endDialog}
+      </div>
+    `;
+
+    this.bindInGameEvents();
+  }
+
+  private bindMenuEvents(): void {
+    document.getElementById('btn-mute-top')?.addEventListener('click', () => {
+      this.engine.sfx.muted = !this.engine.sfx.muted;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('btn-back')?.addEventListener('click', (e) => {
+      const to = (e.currentTarget as HTMLElement).dataset.to as MenuScreen;
+      if (to) this.go(to);
+    });
+
+    // Main menu
+    document.getElementById('nav-play')?.addEventListener('click', () => this.go('play'));
+    document.getElementById('nav-customize')?.addEventListener('click', () => this.go('customize'));
+    document.getElementById('nav-settings')?.addEventListener('click', () => this.go('settings'));
+    document.getElementById('nav-board')?.addEventListener('click', () => this.go('board'));
+
+    // Play -> Solo & Customs
+    document.getElementById('nav-play-solo')?.addEventListener('click', () => this.go('play_solo'));
+    document.getElementById('nav-play-customs')?.addEventListener('click', () => {
+      this.customPreset = this.customTab === 'teams' ? '2v2' : 'ffa8';
+      this.go('play_customs');
+    });
+
+    document.querySelectorAll('.btn-solo').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).dataset.mode as ClassicSubmode;
+        this.endOverlay = null;
+        this.engine.startClassicMatch(mode);
+      });
+    });
+
+    // Customs room
+    document.getElementById('room-create')?.addEventListener('click', () => {
+      const room = this.engine.createCustomRoom(this.customPreset);
+      this.engine.sfx.playClick();
+      this.notice = `Created room ${room.code}`;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('room-copy')?.addEventListener('click', () => {
+      const code = this.engine.getSnapshot().roomCode;
+      const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+      navigator.clipboard?.writeText(url);
+      this.engine.sfx.playCoin();
+      this.notice = `Copied invite link for ${code}`;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('room-join-btn')?.addEventListener('click', () => {
+      const codeVal =
+        (document.getElementById('room-join-input') as HTMLInputElement)?.value ?? '';
+      const res = this.engine.joinCustomRoom(codeVal);
+      this.notice = res.message;
+      if (res.ok) this.engine.sfx.playClick();
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('ctab-teams')?.addEventListener('click', () => {
+      this.customTab = 'teams';
+      this.customPreset = '2v2';
+      this.engine.setCustomRoomPreset('2v2');
+      this.go('play_customs');
+    });
+
+    document.getElementById('ctab-ffa')?.addEventListener('click', () => {
+      this.customTab = 'ffa';
+      this.customPreset = 'ffa8';
+      this.engine.setCustomRoomPreset('ffa8');
+      this.go('play_customs');
+    });
+
+    document.querySelectorAll('.btn-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = (btn as HTMLElement).dataset.preset as CustomPresetType;
+        this.customPreset = preset;
+        this.engine.setCustomRoomPreset(preset);
+        this.engine.sfx.playClick();
+        this.render(this.engine.getSnapshot());
+      });
+    });
+
+    document.getElementById('btn-open-dlc-store')?.addEventListener('click', () => {
+      this.go('settings_store');
+    });
+
+    document.getElementById('btn-start-custom')?.addEventListener('click', () => {
+      this.endOverlay = null;
+      if (this.customPreset === 'roulette_dlc') {
+        if (!this.engine.economy.unlockedRouletteDlc) {
+          this.notice = 'Unlock Russian Roulette in Settings -> Store first.';
+          this.go('settings_store');
+          return;
+        }
+        this.engine.startRussianRoulette(6);
+      } else {
+        this.engine.startClassicMatch(this.customPreset);
+      }
+    });
+
+    // Customize
+    document.getElementById('nav-cust-char')?.addEventListener('click', () => this.go('customize_character'));
+    document.getElementById('nav-cust-weapon')?.addEventListener('click', () => this.go('customize_weapon'));
+    document.getElementById('nav-cust-effects')?.addEventListener('click', () => this.go('customize_effects'));
+
+    // Settings
+    document.getElementById('nav-set-account')?.addEventListener('click', () => this.go('settings_account'));
+    document.getElementById('nav-set-store')?.addEventListener('click', () => this.go('settings_store'));
+    document.getElementById('nav-set-display')?.addEventListener('click', () => this.go('settings_display'));
+    document.getElementById('nav-set-terms')?.addEventListener('click', () => this.go('settings_terms'));
+    document.getElementById('nav-set-help')?.addEventListener('click', () => this.go('settings_help'));
+
+    // Login / Account
+    document.getElementById('auth-tab-login')?.addEventListener('click', () => {
+      this.authMode = 'login';
+      this.notice = null;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('auth-tab-register')?.addEventListener('click', () => {
+      this.authMode = 'register';
+      this.notice = null;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('auth-submit')?.addEventListener('click', () => {
+      const user = (document.getElementById('auth-user') as HTMLInputElement)?.value ?? '';
+      const pass = (document.getElementById('auth-pass') as HTMLInputElement)?.value ?? '';
+      const res = this.engine.loginAccount(user, pass, this.authMode === 'register');
+      this.notice = res.message;
+      if (res.ok) {
+        this.engine.sfx.playCoin();
+        this.screen = 'main';
+      }
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('auth-logout')?.addEventListener('click', () => {
+      this.engine.logoutAccount();
+      this.notice = 'Signed out.';
+      this.screen = 'login';
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('auth-guest')?.addEventListener('click', () => {
+      this.screen = 'main';
+      this.notice = 'Playing as Guest.';
+      this.render(this.engine.getSnapshot());
+    });
+
+    // Display & Sound
+    document.getElementById('btn-audio-toggle')?.addEventListener('click', () => {
+      this.engine.sfx.muted = !this.engine.sfx.muted;
+      if (!this.engine.sfx.muted) this.engine.sfx.playClick();
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('sel-match-length')?.addEventListener('change', (e) => {
+      const mins = Number((e.target as HTMLSelectElement).value);
+      this.engine.setMatchMinutes(mins);
+      this.notice = `Match timer set to ${mins} minutes.`;
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.getElementById('btn-cam-reset')?.addEventListener('click', () => {
+      this.engine.arena.resetCamera();
+      this.notice = 'Camera reset.';
+      this.render(this.engine.getSnapshot());
+    });
+
+    // Store & Customize items
+    document.getElementById('btn-buy-roulette-dlc')?.addEventListener('click', () => {
+      const res = this.engine.economy.buyRouletteDlc();
+      this.notice = res.message;
+      if (res.ok) this.engine.sfx.playCoin();
+      this.render(this.engine.getSnapshot());
+    });
+
+    document.querySelectorAll('.btn-marker').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.mid!;
+        const res = this.engine.economy.buyOrEquipMarker(id);
+        this.notice = res.message;
+        if (res.ok) this.engine.sfx.playCoin();
+        this.render(this.engine.getSnapshot());
+      });
+    });
+
+    document.querySelectorAll('.btn-fx-preview').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.fid!;
+        this.screen = 'main';
+        this.render(this.engine.getSnapshot());
+        this.engine.previewKillEffect(id);
+      });
+    });
+
+    document.querySelectorAll('.btn-fx').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.fid!;
+        const res = this.engine.economy.buyOrEquipKillEffect(id);
+        this.notice = res.message;
+        if (res.ok) this.engine.sfx.playCoin();
+        this.render(this.engine.getSnapshot());
+      });
+    });
+
+    document.querySelectorAll('.btn-cosmetic').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.cid!;
+        const res = this.engine.economy.buyOrEquipCosmetic(id);
+        this.notice = res.message;
+        if (res.ok) {
+          this.engine.sfx.playCoin();
+          this.engine.buildPreviewArena();
+        }
+        this.render(this.engine.getSnapshot());
+      });
+    });
+  }
+
+  private bindInGameEvents(): void {
+    document.getElementById('btn-exit-match')?.addEventListener('click', () => {
+      this.endOverlay = null;
+      this.screen = 'main';
+      this.engine.returnToMenu();
+    });
+
+    document.getElementById('btn-lock-in')?.addEventListener('click', () => this.engine.lockInTurn());
+    document.getElementById('btn-mode-hide')?.addEventListener('click', () => this.engine.setClassicSelectMode('hide'));
+    document.getElementById('btn-mode-shoot')?.addEventListener('click', () => this.engine.setClassicSelectMode('shoot'));
+
+    document.getElementById('btn-rr-left')?.addEventListener('click', () => this.engine.setRouletteMove('left'));
+    document.getElementById('btn-rr-stay')?.addEventListener('click', () => this.engine.setRouletteMove('stay'));
+    document.getElementById('btn-rr-right')?.addEventListener('click', () => this.engine.setRouletteMove('right'));
+
+    document.getElementById('btn-cycle-ally')?.addEventListener('click', () => this.engine.cycleSelectedAlly());
+    document.getElementById('btn-use-shield')?.addEventListener('click', () => this.engine.triggerHealerShield());
+    document.getElementById('btn-use-heal')?.addEventListener('click', () => this.engine.triggerHealerHeal());
+
+    document.getElementById('btn-second-chance')?.addEventListener('click', () => {
+      this.endOverlay = null;
+      this.engine.useSurvivalSecondChance();
+    });
+
+    document.getElementById('btn-back-menu')?.addEventListener('click', () => {
+      this.endOverlay = null;
+      this.screen = 'main';
+      this.engine.returnToMenu();
+    });
+  }
+}
