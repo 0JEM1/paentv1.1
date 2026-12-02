@@ -417,45 +417,84 @@ export class Arena3D {
       let group = this.avatarMeshes.get(cfg.id);
       if (!group) {
         group = new THREE.Group();
-        const bodyGeo = new THREE.CapsuleGeometry(0.32, 0.65, 8, 16);
-        const bodyMat = new THREE.MeshStandardMaterial({
+
+        const rodMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          roughness: 0.25,
+          metalness: 0.2
+        });
+        const teamMat = new THREE.MeshStandardMaterial({
           color: cfg.color,
           roughness: 0.35,
-          metalness: 0.25
+          metalness: 0.3
         });
-        const body = new THREE.Mesh(bodyGeo, bodyMat);
-        body.position.y = 0.65;
-        body.castShadow = true;
-        group.add(body);
 
-        const visorGeo = new THREE.BoxGeometry(0.42, 0.16, 0.24);
-        const visorMat = new THREE.MeshStandardMaterial({
-          color: 0x0f172a,
-          emissive: cfg.isShooter ? 0xef4444 : 0x38bdf8,
-          emissiveIntensity: 0.7
-        });
-        const visor = new THREE.Mesh(visorGeo, visorMat);
-        visor.position.set(0, 0.86, 0.24);
+        // Stickman head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), rodMat);
+        head.position.set(0, 1.38, 0);
+        head.castShadow = true;
+        group.add(head);
+
+        // Glowing eyes / visor strip
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.1, 0.14),
+          new THREE.MeshStandardMaterial({
+            color: 0x0b1020,
+            emissive: cfg.isShooter ? 0xef4444 : cfg.color,
+            emissiveIntensity: 0.9
+          })
+        );
+        visor.position.set(0, 1.4, 0.21);
         group.add(visor);
+
+        // Stickman torso + team accent band
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.62, 12), rodMat);
+        torso.position.set(0, 0.85, 0);
+        torso.castShadow = true;
+        group.add(torso);
+
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.14, 12), teamMat);
+        band.position.set(0, 0.98, 0);
+        group.add(band);
+
+        // Stickman legs
+        for (const side of [-1, 1]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 10), rodMat);
+          leg.position.set(side * 0.14, 0.31, 0);
+          leg.rotation.x = side > 0 ? 0.12 : -0.1;
+          leg.castShadow = true;
+          group.add(leg);
+        }
+
+        // Stickman arms + marker & hopper
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 10), rodMat);
+        rightArm.position.set(0.22, 0.96, 0.22);
+        rightArm.rotation.x = Math.PI / 2.4;
+        group.add(rightArm);
+
+        const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.48, 10), rodMat);
+        leftArm.position.set(-0.14, 0.94, 0.26);
+        leftArm.rotation.x = Math.PI / 2.2;
+        group.add(leftArm);
 
         const markerMat = new THREE.MeshStandardMaterial({
           color: cfg.markerColor ?? 0x38bdf8,
-          roughness: 0.3,
-          metalness: 0.4
+          roughness: 0.28,
+          metalness: 0.45
         });
         const barrel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.05, 0.05, 0.65, 10),
+          new THREE.CylinderGeometry(0.055, 0.055, 0.68, 12),
           markerMat
         );
         barrel.rotation.x = Math.PI / 2;
-        barrel.position.set(0.28, 0.66, 0.42);
+        barrel.position.set(0.12, 0.96, 0.52);
         group.add(barrel);
 
         const hopper = new THREE.Mesh(
-          new THREE.SphereGeometry(0.11, 10, 10),
+          new THREE.SphereGeometry(0.11, 14, 12),
           markerMat
         );
-        hopper.position.set(0.28, 0.78, 0.26);
+        hopper.position.set(0.12, 1.11, 0.36);
         group.add(hopper);
 
         this.arenaGroup.add(group);

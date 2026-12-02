@@ -992,7 +992,17 @@ export class HUD {
         if (trail) this.engine.arena.previewTrailShot(trail, this.engine.economy.equippedMarker.bodyColor);
       } else if (this.previewPopup.kind === 'effect') {
         const fx = KILL_EFFECTS.find((k) => k.id === this.previewPopup?.id);
-        if (fx) 
+        if (fx) {
+          this.previewPopup = {
+            kind: 'effect',
+            id: fx.id,
+            title: fx.name,
+            subtitle: `Kill Effect (${fx.effectType})`,
+            colorHex: '#' + fx.primaryColor.toString(16).padStart(6, '0'),
+            secondaryHex: '#' + fx.secondaryColor.toString(16).padStart(6, '0'),
+            styleMode: fx.effectType
+          };
+        }
       }
       this.render(this.engine.getSnapshot());
     });
