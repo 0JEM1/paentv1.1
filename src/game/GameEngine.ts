@@ -201,7 +201,7 @@ export class GameEngine {
 
   private getOnlinePlayerName(): string {
     if (this.economy.currentUser) {
-      return this.getOnlinePlayerName();
+      return this.economy.displayName;
     }
     try {
       const existing = localStorage.getItem('paent_guest_id');
