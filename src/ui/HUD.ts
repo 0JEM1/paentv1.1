@@ -26,6 +26,7 @@ export class HUD {
   private screen: MenuScreen = 'main';
   private authMode: 'login' | 'register' = 'login';
   private notice: string | null = null;
+  private guestOnlineAcknowledged = false;
   private customTab: 'teams' | 'ffa' = 'teams';
   private customPreset: CustomPresetType = '1v1';
   private endOverlay: {
@@ -589,9 +590,15 @@ export class HUD {
 
     // Customs room
     document.getElementById('room-create')?.addEventListener('click', () => {
+      if (this.engine.isGuestSession() && !this.guestOnlineAcknowledged) {
+        this.guestOnlineAcknowledged = true;
+        this.notice = 'Online play works best with an Account (Sign Up / Log In so data persists). Continuing as ' + this.engine.getGuestOnlineLabel() + ' (guest data may be lost later when logging back on). Click Create Room again to confirm or open Settings -> Account.';
+        this.render(this.engine.getSnapshot());
+        return;
+      }
       const room = this.engine.createCustomRoom(this.customPreset);
       this.engine.sfx.playClick();
-      this.notice = `Created room ${room.code}`;
+      this.notice = 'Created room ' + room.code + ' as ' + this.engine.getGuestOnlineLabel();
       this.render(this.engine.getSnapshot());
     });
 
@@ -605,10 +612,16 @@ export class HUD {
     });
 
     document.getElementById('room-join-btn')?.addEventListener('click', () => {
+      if (this.engine.isGuestSession() && !this.guestOnlineAcknowledged) {
+        this.guestOnlineAcknowledged = true;
+        this.notice = 'Sign Up or Log In to keep your account data across sessions. Continuing as ' + this.engine.getGuestOnlineLabel() + ' (guest data may be lost later when logging back on). Click Join again to confirm or open Settings -> Account.';
+        this.render(this.engine.getSnapshot());
+        return;
+      }
       const codeVal =
         (document.getElementById('room-join-input') as HTMLInputElement)?.value ?? '';
       const res = this.engine.joinCustomRoom(codeVal);
-      this.notice = res.message;
+      this.notice = res.message + (res.ok ? ' (' + this.engine.getGuestOnlineLabel() + ')' : '');
       if (res.ok) this.engine.sfx.playClick();
       this.render(this.engine.getSnapshot());
     });

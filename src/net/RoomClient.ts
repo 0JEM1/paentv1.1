@@ -15,6 +15,7 @@ export class RoomClient {
   private shouldReconnect = false;
   private reconnectTimer: number | null = null;
   private lastJoinMsg: RoomMessage | null = null;
+  private pendingQueue: RoomMessage[] = [];
 
   public connect(onMessage: (msg: RoomMessage) => void, url = DEFAULT_ROOM_WS_URL): void {
     this.url = url;
@@ -36,6 +37,10 @@ export class RoomClient {
     ws.onopen = () => {
       if (this.lastJoinMsg && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify(this.lastJoinMsg));
+      }
+      while (this.pendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+        const queued = this.pendingQueue.shift()!;
+        ws.send(JSON.stringify(queued));
       }
     };
 
@@ -66,6 +71,8 @@ export class RoomClient {
     }
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(msg));
+    } else if (this.pendingQueue.length < 50) {
+      this.pendingQueue.push(msg);
     }
   }
 

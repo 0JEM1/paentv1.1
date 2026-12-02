@@ -111,11 +111,11 @@ export class GameEngine {
 
     this.customRoom = {
       code: this.randomCode(),
-      hostName: this.economy.displayName,
+      hostName: this.getOnlinePlayerName(),
       preset: '2v2',
       guestConnected: false,
       guestName: null,
-      members: [this.economy.displayName],
+      members: [this.getOnlinePlayerName()],
       memberCount: 1
     };
 
@@ -139,10 +139,10 @@ export class GameEngine {
 
     if (msg.type === 'room_state') {
       const payload = (msg.payload ?? {}) as { peers?: string[]; count?: number };
-      const peers = Array.isArray(payload.peers) ? payload.peers.filter(Boolean) : [this.economy.displayName];
-      const otherPlayers = peers.filter((name) => name !== this.economy.displayName);
+      const peers = Array.isArray(payload.peers) ? payload.peers.filter(Boolean) : [this.getOnlinePlayerName()];
+      const otherPlayers = peers.filter((name) => name !== this.getOnlinePlayerName());
 
-      this.customRoom.members = peers.length > 0 ? peers : [this.economy.displayName];
+      this.customRoom.members = peers.length > 0 ? peers : [this.getOnlinePlayerName()];
       this.customRoom.memberCount = Math.max(payload.count ?? peers.length, this.customRoom.members.length);
 
       if (otherPlayers.length > 0) {
@@ -151,7 +151,7 @@ export class GameEngine {
       } else {
         this.customRoom.guestConnected = false;
     this.customRoom.guestName = null;
-    this.customRoom.members = [this.economy.displayName];
+    this.customRoom.members = [this.getOnlinePlayerName()];
     this.customRoom.memberCount = 1;
       }
 
@@ -161,7 +161,7 @@ export class GameEngine {
       this.emit();
     } else if (msg.type === 'turn_action') {
       const sender = msg.playerName || 'peer';
-      if (sender === this.economy.displayName) return;
+      if (sender === this.getOnlinePlayerName()) return;
       const data = (msg.payload ?? {}) as Record<string, unknown>;
       if (data.preset && !data.action) {
         this.customRoom.preset = data.preset as CustomPresetType;
@@ -199,20 +199,48 @@ export class GameEngine {
     }
   }
 
+  private getOnlinePlayerName(): string {
+    if (this.economy.currentUser) {
+      return this.getOnlinePlayerName();
+    }
+    try {
+      const existing = localStorage.getItem('paent_guest_id');
+      if (existing && /^guest\d{6}$/.test(existing)) {
+        return existing;
+      }
+      const seqRaw = localStorage.getItem('paent_guest_seq');
+      const nextNum = Math.max(1, (parseInt(seqRaw || '0', 10) || 0) + 1);
+      const guestId = 'guest' + String(nextNum).padStart(6, '0');
+      localStorage.setItem('paent_guest_seq', String(nextNum));
+      localStorage.setItem('paent_guest_id', guestId);
+      return guestId;
+    } catch {
+      return 'guest000001';
+    }
+  }
+
+  public isGuestSession(): boolean {
+    return !this.economy.currentUser;
+  }
+
+  public getGuestOnlineLabel(): string {
+    return this.getOnlinePlayerName();
+  }
+
   public createCustomRoom(preset: CustomPresetType): CustomRoomState {
     this.customRoom = {
       code: this.randomCode(),
-      hostName: this.economy.displayName,
+      hostName: this.getOnlinePlayerName(),
       preset,
       guestConnected: false,
       guestName: null,
-      members: [this.economy.displayName],
+      members: [this.getOnlinePlayerName()],
       memberCount: 1
     };
     this.roomClient.send({
       type: 'create_room',
       code: this.customRoom.code,
-      playerName: this.economy.displayName,
+      playerName: this.getOnlinePlayerName(),
       preset: this.customRoom.preset
     });
     this.emit();
@@ -224,7 +252,7 @@ export class GameEngine {
     this.roomClient.send({
       type: 'turn_action',
       code: this.customRoom.code,
-      playerName: this.economy.displayName,
+      playerName: this.getOnlinePlayerName(),
       preset,
       payload: { preset }
     });
@@ -239,12 +267,12 @@ export class GameEngine {
     this.customRoom.code = clean;
     this.customRoom.guestConnected = false;
     this.customRoom.guestName = null;
-    this.customRoom.members = [this.economy.displayName];
+    this.customRoom.members = [this.getOnlinePlayerName()];
     this.customRoom.memberCount = 1;
     this.roomClient.send({
       type: 'join_room',
       code: clean,
-      playerName: this.economy.displayName,
+      playerName: this.getOnlinePlayerName(),
       preset: this.customRoom.preset
     });
     this.emit();
@@ -263,8 +291,8 @@ export class GameEngine {
   ): { ok: boolean; message: string } {
     const res = this.economy.loginOrRegister(username, pass, register);
     if (res.ok) {
-      this.customRoom.hostName = this.economy.displayName;
-      this.bannerText = `Signed in as ${this.economy.displayName}`;
+      this.customRoom.hostName = this.getOnlinePlayerName();
+      this.bannerText = `Signed in as ${this.getOnlinePlayerName()}`;
       this.buildPreviewArena();
       this.emit();
     }
@@ -273,7 +301,7 @@ export class GameEngine {
 
   public logoutAccount(): void {
     this.economy.logout();
-    this.customRoom.hostName = this.economy.displayName;
+    this.customRoom.hostName = this.getOnlinePlayerName();
     this.buildPreviewArena();
     this.emit();
   }
@@ -322,7 +350,7 @@ export class GameEngine {
     this.roomClient.send({
       type: 'turn_action',
       code: this.customRoom.code,
-      playerName: this.economy.displayName,
+      playerName: this.getOnlinePlayerName(),
       preset,
       payload: { action: 'start_match', preset }
     });
@@ -375,7 +403,7 @@ export class GameEngine {
     this.classicSelectMode = 'shoot';
     this.bannerText =
       submode === 'survival'
-        ? `Wave 1 (${this.economy.displayName}) — Survive & Build Streaks!`
+        ? `Wave 1 (${this.getOnlinePlayerName()}) — Survive & Build Streaks!`
         : `${submode.toUpperCase()} — Pick Cover & Target Slot!`;
 
     this.renderClassicArena();
@@ -734,7 +762,7 @@ export class GameEngine {
       this.roomClient.send({
         type: 'turn_action',
         code: this.customRoom.code,
-        playerName: this.economy.displayName,
+        playerName: this.getOnlinePlayerName(),
         preset: this.classicSubmode,
         payload: {
           action: 'classic_move',
@@ -938,7 +966,7 @@ export class GameEngine {
       this.roomClient.send({
         type: 'turn_action',
         code: this.customRoom.code,
-        playerName: this.economy.displayName,
+        playerName: this.getOnlinePlayerName(),
         preset: 'roulette_dlc',
         payload: {
           action: 'roulette_move',
