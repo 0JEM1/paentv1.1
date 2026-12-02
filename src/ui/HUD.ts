@@ -691,25 +691,18 @@ export class HUD {
       this.render(this.engine.getSnapshot());
     });
 
-        document.getElementById('auth-back-btn')?.addEventListener('click', () => {
+    document.getElementById('auth-back-btn')?.addEventListener('click', () => {
       this.engine.sfx.playClick();
       this.notice = null;
-      this.go('main');
+      this.screen = 'main';
+      this.render(this.engine.getSnapshot());
     });
 
-document.getElementById('auth-submit')?.addEventListener('click', () => {
+    document.getElementById('auth-submit')?.addEventListener('click', () => {
       const user = (document.getElementById('auth-user') as HTMLInputElement)?.value ?? '';
       const pass = (document.getElementById('auth-pass') as HTMLInputElement)?.value ?? '';
       const res = this.engine.loginAccount(user, pass, this.authMode === 'register');
       this.notice = res.message;
-      if (res.ok) {
-        this.go('main');
-        return;
-      }
-      if (res.ok) {
-        this.go('main');
-        return;
-      }
       if (res.ok) {
         this.engine.sfx.playCoin();
         this.screen = 'main';
