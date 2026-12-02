@@ -373,29 +373,23 @@ export class GameEngine {
     this.pendingRemoteRouletteMoves.clear();
     this.localMoveSubmittedForRound = false;
     if (preset === 'roulette_dlc') {
-      this.startRussianRoulette(6);
+      this.startRussianRoulette(6, undefined, this.matchMinutesSetting, isOnline);
     } else {
-      this.startClassicMatch(preset);
+      this.startClassicMatch(preset, this.matchMinutesSetting, isOnline);
     }
   }
 
   public startClassicMatch(
     submode: ClassicSubmode,
-    matchMinutes = this.matchMinutesSetting
+    matchMinutes = this.matchMinutesSetting,
+    isOnline = false
   ): void {
     this.stopTimer();
     this.mode = 'classic';
     this.classicSubmode = submode;
-    if (submode !== this.customRoom.preset) {
-      this.onlineCustomMatch = false;
-    }
+    this.onlineCustomMatch = isOnline;
     this.pendingRemoteClassicMoves.clear();
     this.pendingRemoteRouletteMoves.clear();
-    this.localMoveSubmittedForRound = false;
-    if (submode !== this.customRoom.preset) {
-      this.onlineCustomMatch = false;
-    }
-    this.pendingRemoteClassicMoves.clear();
     this.localMoveSubmittedForRound = false;
     this.classic = new ClassicMode(submode);
     this.rr = null;
@@ -422,13 +416,12 @@ export class GameEngine {
   public startRussianRoulette(
     playerCount = 6,
     forceRole?: RRRole,
-    matchMinutes = this.matchMinutesSetting
+    matchMinutes = this.matchMinutesSetting,
+    isOnline = false
   ): void {
     this.stopTimer();
     this.mode = 'roulette';
-    if (this.customRoom.preset !== 'roulette_dlc') {
-      this.onlineCustomMatch = false;
-    }
+    this.onlineCustomMatch = isOnline;
     this.pendingRemoteRouletteMoves.clear();
     this.localMoveSubmittedForRound = false;
     this.rr = new RussianRouletteMode(playerCount, forceRole);
