@@ -265,10 +265,7 @@ export class HUD {
           <h2>Create Room</h2>
           <div class="seg-row">
             <button id="cvis-public" class="seg-btn ${this.customVisibility === 'public' ? 'active' : ''}">Public</button>
-            <button id="cvis-private" class="seg-btn ${this.customVisibility === 'private' ? 'active' : ''}">Private</button>
           </div>
-          ${this.customVisibility === 'private'
-            : ''}
           <div class="seg-row">
             <button id="ctab-teams" class="seg-btn ${this.customTab === 'teams' ? 'active' : ''}">Teams</button>
             <button id="ctab-ffa" class="seg-btn ${this.customTab === 'ffa' ? 'active' : ''}">FFA</button>
@@ -300,12 +297,9 @@ export class HUD {
               <div class="room-card">
                 <div class="room-head">
                   <span><strong>${r.code}</strong> &bull; Host: ${r.hostName}</span>
-                  <span class="pill">${r.visibility === 'private' ? '🔒 Private' : '🌐 Public'} &bull; ${r.preset.toUpperCase()} &bull; ${r.memberCount}/${r.maxPlayers}</span>
+                  <span class="pill">${r.preset.toUpperCase()} &bull; ${r.memberCount}/${r.maxPlayers}</span>
                 </div>
                 <div class="join-row">
-                  ${r.visibility === 'private'
-                    ? `<input id="join-pass-${r.code}" class="field" type="password" placeholder="Room password" />`
-                    : ''}
                   <button class="btn-primary btn-join-listed" data-code="${r.code}">Join Room</button>
                 </div>
               </div>
