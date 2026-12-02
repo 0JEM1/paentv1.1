@@ -1,10 +1,11 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { Arena3D, AvatarVisualConfig, SlotVisualConfig } from '../scene/Arena3D';
 import { SoundFX } from '../audio/SoundFX';
 import { Economy, KILL_EFFECTS } from './Economy';
 import { ClassicMode, ClassicSubmode } from './ClassicMode';
 import { HiderMove, RRRole, RussianRouletteMode } from './RussianRoulette';
 import { AIController } from './AIController';
+import { RoomClient, RoomMessage } from '../net/RoomClient';
 
 export type ActiveModeType = 'menu' | 'classic' | 'roulette';
 export type CustomPresetType = ClassicSubmode | 'roulette_dlc';
@@ -66,7 +67,7 @@ export class GameEngine {
   private classic: ClassicMode | null = null;
   private rr: RussianRouletteMode | null = null;
 
-  private roomChannel: BroadcastChannel | null = null;
+  private roomClient: RoomClient = new RoomClient();
   private customRoom: CustomRoomState;
   private matchMinutesSetting = 4;
   private matchSecondsLeft = 240;
@@ -75,7 +76,7 @@ export class GameEngine {
   private suddenDeathTriggered = false;
   private roundNumber = 1;
   private resolving = false;
-  private bannerText = 'Welcome to Pænt';
+  private bannerText = 'Welcome to PÃ¦nt';
 
   private classicSubmode: ClassicSubmode = '1v1';
   private classicSelectMode: 'hide' | 'shoot' = 'shoot';
@@ -107,10 +108,7 @@ export class GameEngine {
       guestName: null
     };
 
-    if (typeof BroadcastChannel !== 'undefined') {
-      this.roomChannel = new BroadcastChannel('paent_v1_1_custom_rooms');
-      this.roomChannel.onmessage = (ev) => this.handleRoomBroadcast(ev.data);
-    }
+    this.roomClient.connect((msg) => this.handleRoomMessage(msg));
 
     this.arena.onSlotTapped = (slotId) => this.handleSlotTap(slotId);
     this.buildPreviewArena();
@@ -125,28 +123,32 @@ export class GameEngine {
     return code;
   }
 
-  private handleRoomBroadcast(msg: {
-    type: string;
-    code: string;
-    from: string;
-    preset?: CustomPresetType;
-  }): void {
-    if (!msg || !msg.code || msg.from === this.economy.displayName) return;
-    if (msg.type === 'room_ping' && msg.code === this.customRoom.code) {
-      this.customRoom.guestConnected = true;
-      this.customRoom.guestName = msg.from;
-      this.roomChannel?.postMessage({
-        type: 'room_ack',
-        code: this.customRoom.code,
-        from: this.economy.displayName,
-        preset: this.customRoom.preset
-      });
+  private handleRoomMessage(msg: RoomMessage): void {
+    if (!msg || msg.code !== this.customRoom.code) return;
+
+    if (msg.type === 'room_state') {
+      const payload = (msg.payload ?? {}) as { peers?: string[]; count?: number };
+      const peers = Array.isArray(payload.peers) ? payload.peers : [];
+      const otherPlayers = peers.filter((name) => name && name !== this.economy.displayName);
+
+      if (otherPlayers.length > 0) {
+        this.customRoom.guestConnected = true;
+        this.customRoom.guestName = otherPlayers[0];
+      } else if ((payload.count ?? 0) <= 1) {
+        this.customRoom.guestConnected = false;
+        this.customRoom.guestName = null;
+      }
+
+      if (msg.preset) {
+        this.customRoom.preset = msg.preset as CustomPresetType;
+      }
       this.emit();
-    } else if (msg.type === 'room_ack' && msg.code === this.customRoom.code) {
-      this.customRoom.guestConnected = true;
-      this.customRoom.hostName = msg.from;
-      if (msg.preset) this.customRoom.preset = msg.preset;
-      this.emit();
+    } else if (msg.type === 'turn_action') {
+      const data = (msg.payload ?? {}) as { preset?: CustomPresetType };
+      if (data.preset) {
+        this.customRoom.preset = data.preset;
+        this.emit();
+      }
     }
   }
 
@@ -158,10 +160,10 @@ export class GameEngine {
       guestConnected: false,
       guestName: null
     };
-    this.roomChannel?.postMessage({
-      type: 'room_ack',
+    this.roomClient.send({
+      type: 'create_room',
       code: this.customRoom.code,
-      from: this.economy.displayName,
+      playerName: this.economy.displayName,
       preset: this.customRoom.preset
     });
     this.emit();
@@ -170,11 +172,12 @@ export class GameEngine {
 
   public setCustomRoomPreset(preset: CustomPresetType): void {
     this.customRoom.preset = preset;
-    this.roomChannel?.postMessage({
-      type: 'room_ack',
+    this.roomClient.send({
+      type: 'turn_action',
       code: this.customRoom.code,
-      from: this.economy.displayName,
-      preset
+      playerName: this.economy.displayName,
+      preset,
+      payload: { preset }
     });
     this.emit();
   }
@@ -185,15 +188,16 @@ export class GameEngine {
       return { ok: false, message: 'Enter a 4-character room code.' };
     }
     this.customRoom.code = clean;
-    this.customRoom.guestConnected = true;
-    this.customRoom.guestName = this.economy.displayName;
-    this.roomChannel?.postMessage({
-      type: 'room_ping',
+    this.customRoom.guestConnected = false;
+    this.customRoom.guestName = null;
+    this.roomClient.send({
+      type: 'join_room',
       code: clean,
-      from: this.economy.displayName
+      playerName: this.economy.displayName,
+      preset: this.customRoom.preset
     });
     this.emit();
-    return { ok: true, message: `Joined custom room ${clean}` };
+    return { ok: true, message: `Joining custom room ${clean}...` };
   }
 
   public setMatchMinutes(minutes: number): void {
@@ -275,8 +279,8 @@ export class GameEngine {
     this.classicSelectMode = 'shoot';
     this.bannerText =
       submode === 'survival'
-        ? `Wave 1 (${this.economy.displayName}) — Survive & Build Streaks!`
-        : `${submode.toUpperCase()} — Pick Cover & Target Slot!`;
+        ? `Wave 1 (${this.economy.displayName}) â€” Survive & Build Streaks!`
+        : `${submode.toUpperCase()} â€” Pick Cover & Target Slot!`;
 
     this.renderClassicArena();
     this.startTimer();
@@ -307,7 +311,7 @@ export class GameEngine {
       (p) => p.id !== 'you' && p.role !== 'shooter'
     );
     this.rrSelectedAllyId = firstAlly ? firstAlly.id : null;
-    this.bannerText = `Russian Roulette — Role: ${me.role.toUpperCase()}`;
+    this.bannerText = `Russian Roulette â€” Role: ${me.role.toUpperCase()}`;
 
     this.renderRouletteArena();
     this.startTimer();
@@ -799,7 +803,7 @@ export class GameEngine {
         healer.healTargetPlayerId = null;
       }
       if (this.rr.checkHealerDemotion(healer) && healer.isHuman) {
-        this.bannerText = 'All heals & shield spent — Demoted to Civilian!';
+        this.bannerText = 'All heals & shield spent â€” Demoted to Civilian!';
       }
     }
 
@@ -843,7 +847,7 @@ export class GameEngine {
           victory: humanWon,
           title: humanWon ? 'SHOOTER MISSED FINAL SHOT!' : 'GAMBLE FAILED!',
           detail:
-            'Sudden Death Final Shot hit an empty tire stack — Shooter loses instantly!',
+            'Sudden Death Final Shot hit an empty tire stack â€” Shooter loses instantly!',
           coinsEarned: coinsWon,
           canSecondChance: false
         });
@@ -958,7 +962,7 @@ export class GameEngine {
       if (this.matchSecondsLeft <= 15 && !this.suddenDeathTriggered) {
         this.suddenDeathTriggered = true;
         this.sfx.playSuddenDeathKlaxon();
-        this.bannerText = '⚠️ SUDDEN DEATH! FINAL SHOT IS INSTANT DEATH!';
+        this.bannerText = 'âš ï¸ SUDDEN DEATH! FINAL SHOT IS INSTANT DEATH!';
       }
 
       if (this.matchSecondsLeft === 0) {
@@ -984,8 +988,8 @@ export class GameEngine {
       this.onMatchEnd?.({
         victory: hidersWon,
         title: hidersWon
-          ? 'TIME EXPIRED — HIDERS WIN!'
-          : 'TIME EXPIRED — SHOOTER LOSES!',
+          ? 'TIME EXPIRED â€” HIDERS WIN!'
+          : 'TIME EXPIRED â€” SHOOTER LOSES!',
         detail: 'Hiders survived the full circular arena clock.',
         coinsEarned: hidersWon ? 120 : 0,
         canSecondChance: false
@@ -993,7 +997,7 @@ export class GameEngine {
     } else {
       this.onMatchEnd?.({
         victory: true,
-        title: 'TIME UP — DRAW / SURVIVED!',
+        title: 'TIME UP â€” DRAW / SURVIVED!',
         detail: 'Match clock reached 00:00.',
         coinsEarned: 50,
         canSecondChance: false
