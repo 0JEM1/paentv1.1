@@ -174,11 +174,7 @@ export class HUD {
         <div class="room-card">
           <div class="room-head">
             <span>Room: <strong class="room-code">${snap.roomCode}</strong></span>
-            <span class="room-peer">${
-              snap.customRoom.guestConnected
-                ? `ðŸŸ¢ Connected (${snap.customRoom.guestName ?? 'Friend'})`
-                : 'ðŸŸ¡ Ready for Friend'
-            }</span>
+            <span class="pill" title="Players currently in this room">${snap.customRoom.guestConnected ? '🟢' : '🟡'} ${snap.customRoom.memberCount} in room &bull; ${(snap.customRoom.members ?? [snap.displayName]).join(', ')}</span>
           </div>
           <div class="row">
             <button id="room-create" class="btn-secondary">Create Room</button>
@@ -200,7 +196,8 @@ export class HUD {
           this.customTab === 'teams'
             ? `
               <div class="seg-row">
-                <button class="seg-btn btn-preset ${this.customPreset === '1v1' ? 'active' : ''}" data-preset="1v1">1v1</button>`r`n                <button class="seg-btn btn-preset ${this.customPreset === '2v2' ? 'active' : ''}" data-preset="2v2">2v2</button>
+                <button class="seg-btn btn-preset ${this.customPreset === '1v1' ? 'active' : ''}" data-preset="1v1">1v1</button>`r`n                <button class="seg-btn btn-preset ${this.customPreset === '1v1' ? 'active' : ''}" data-preset="1v1">1v1</button>
+                <button class="seg-btn btn-preset ${this.customPreset === '2v2' ? 'active' : ''}" data-preset="2v2">2v2</button>
                 <button class="seg-btn btn-preset ${this.customPreset === '2v2v2' ? 'active' : ''}" data-preset="2v2v2">2v2v2</button>
                 <button class="seg-btn btn-preset ${this.customPreset === '4v4' ? 'active' : ''}" data-preset="4v4">4v4</button>
               </div>
@@ -796,3 +793,4 @@ export class HUD {
     });
   }
 }
+
