@@ -79,7 +79,7 @@ export class HUD {
       <div class="nav-bar">
         ${
           backTo
-            ? `<button id="btn-back" class="btn-back" data-to="${backTo}">â† Back</button>`
+            ? `<button id="btn-back" class="btn-back" data-to="${backTo}">← Back</button>`
             : `<span></span>`
         }
         ${crumb ? `<span class="crumb">${crumb}</span>` : ''}
@@ -91,7 +91,7 @@ export class HUD {
     return `
       ${this.renderHeaderBar(backTo, backTo ? 'Settings / Account' : 'Account Login')}
       <h2>${this.authMode === 'login' ? 'Sign In' : 'Create Account'}</h2>
-      <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? 'â€¢ Saved Account' : 'â€¢ Guest'}</p>
+      <p class="subtitle">Active session: <strong>${snap.displayName}</strong> ${snap.loggedInUser ? '• Saved Account' : '• Guest'}</p>
 
       <div class="seg-row">
         <button id="auth-tab-login" class="seg-btn ${this.authMode === 'login' ? 'active' : ''}">Sign In</button>
@@ -121,7 +121,7 @@ export class HUD {
       content = this.renderAuthView(snap);
     } else if (this.screen === 'main') {
       content = `
-        <h1 class="title">PÃ¦nt</h1>
+        <h1 class="title">Pænt</h1>
         <p class="subtitle">Signed in as <strong>${snap.displayName}</strong></p>
         <div class="main-grid">
           <button id="nav-play" class="tile tile-primary">
@@ -130,11 +130,11 @@ export class HUD {
           </button>
           <button id="nav-customize" class="tile">
             <strong>Customize</strong>
-            <span>Character â€¢ Weapon â€¢ Effects</span>
+            <span>Character • Weapon • Effects</span>
           </button>
           <button id="nav-settings" class="tile">
             <strong>Settings</strong>
-            <span>Account â€¢ Store â€¢ Audio â€¢ Help</span>
+            <span>Account • Store • Audio • Help</span>
           </button>
           <button id="nav-board" class="tile">
             <strong>Board</strong>
@@ -238,7 +238,7 @@ export class HUD {
               <small>${c.type === 'skin' ? 'Player Jersey Color' : 'Tire Stack Stripe'}</small>
             </div>
             <button class="btn-chip btn-cosmetic" data-cid="${c.id}">
-              ${owned ? 'Apply' : `ðŸª™ ${c.cost}`}
+              ${owned ? 'Apply' : `🪙 ${c.cost}`}
             </button>
           </div>
         `;
@@ -259,7 +259,7 @@ export class HUD {
               <small>${m.description}</small>
             </div>
             <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
-              ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${m.cost}`}
+              ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
             </button>
           </div>
         `;
@@ -280,9 +280,9 @@ export class HUD {
               <small>${k.description}</small>
             </div>
             <div class="row-tight">
-              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">ðŸ‘ Preview</button>
+              <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
               <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
-                ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${k.cost}`}
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
               </button>
             </div>
           </div>
@@ -315,7 +315,7 @@ export class HUD {
             <small>Unlocks Russian Roulette under Play &rarr; Customs &rarr; FFA.</small>
           </div>
           <button id="btn-buy-roulette-dlc" class="btn-chip ${snap.unlockedRouletteDlc ? 'equipped' : ''}">
-            ${snap.unlockedRouletteDlc ? 'Unlocked' : `ðŸª™ ${ROULETTE_DLC_COST}`}
+            ${snap.unlockedRouletteDlc ? 'Unlocked' : `🪙 ${ROULETTE_DLC_COST}`}
           </button>
         </div>
       `;
@@ -328,7 +328,7 @@ export class HUD {
             <div class="item-row ${m.isSpecial ? 'special' : ''}">
               <div><strong>${m.name}</strong><small>${m.description}</small></div>
               <button class="btn-chip btn-marker ${equipped ? 'equipped' : ''}" data-mid="${m.id}">
-                ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${m.cost}`}
+                ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${m.cost}`}
               </button>
             </div>
           `;
@@ -343,9 +343,9 @@ export class HUD {
             <div class="item-row ${k.isSpecial ? 'special' : ''}">
               <div><strong>${k.name}</strong><small>${k.description}</small></div>
               <div class="row-tight">
-                <button class="btn-preview btn-fx-preview" data-fid="${k.id}">ðŸ‘ Preview</button>
+                <button class="btn-preview btn-fx-preview" data-fid="${k.id}">👁 Preview</button>
                 <button class="btn-chip btn-fx ${equipped ? 'equipped' : ''}" data-fid="${k.id}">
-                  ${equipped ? 'Equipped' : owned ? 'Equip' : `ðŸª™ ${k.cost}`}
+                  ${equipped ? 'Equipped' : owned ? 'Equip' : `🪙 ${k.cost}`}
                 </button>
               </div>
             </div>
@@ -418,9 +418,9 @@ export class HUD {
         <header class="top-bar">
           <div class="brand">PÃ†NT <span class="ver">v1.1</span></div>
           <div class="top-badges">
-            <span class="pill">ðŸ‘¤ ${snap.displayName}</span>
-            <span class="pill gold">ðŸª™ ${snap.coins}</span>
-            <button id="btn-mute-top" class="icon-btn">${this.engine.sfx.muted ? 'ðŸ”‡' : 'ðŸ”Š'}</button>
+            <span class="pill">👤 ${snap.displayName}</span>
+            <span class="pill gold">🪙 ${snap.coins}</span>
+            <button id="btn-mute-top" class="icon-btn">${this.engine.sfx.muted ? 'ðŸ”‡' : '🔊'}</button>
           </div>
         </header>
 
@@ -453,7 +453,7 @@ export class HUD {
                 ðŸ›¡ï¸ Hide (#${snap.selectedHideSlot + 1})
               </button>
               <button id="btn-mode-shoot" class="ctrl-btn ${snap.classicSelectMode === 'shoot' ? 'active-red' : ''}">
-                ðŸŽ¯ Aim (#${snap.selectedTargetSlot + 1})
+                🎯 Aim (#${snap.selectedTargetSlot + 1})
               </button>
             </div>
           </div>
@@ -493,7 +493,7 @@ export class HUD {
           <div class="modal-card">
             <h2>${this.endOverlay.title}</h2>
             <p>${this.endOverlay.detail}</p>
-            <p class="gold">Coins Earned: ðŸª™ +${this.endOverlay.coinsEarned}</p>
+            <p class="gold">Coins Earned: 🪙 +${this.endOverlay.coinsEarned}</p>
             <div class="row" style="margin-top:12px;">
               ${
                 this.endOverlay.canSecondChance
@@ -511,17 +511,17 @@ export class HUD {
       <div class="hud-shell">
         <div class="hud-top">
           <div class="hud-top-row">
-            <button id="btn-exit-match" class="icon-btn">â† Exit</button>
+            <button id="btn-exit-match" class="icon-btn">← Exit</button>
             <span class="pill ${snap.suddenDeath ? 'sudden' : ''}">â± ${this.formatClock(snap.matchSecondsLeft)}</span>
             <span class="pill">${heartsStr}</span>
-            <span class="pill gold">ðŸª™ ${snap.coins}</span>
+            <span class="pill gold">🪙 ${snap.coins}</span>
             <span class="pill">Room ${snap.roomCode}</span>
           </div>
           <div class="phase-track">
             <div class="phase-fill" style="width:${pct}%"></div>
           </div>
           <div class="banner-strip">
-            R${snap.roundNumber} â€¢ ${snap.phaseSecondsLeft}s â€¢ ${snap.bannerText}
+            R${snap.roundNumber} • ${snap.phaseSecondsLeft}s • ${snap.bannerText}
           </div>
         </div>
 

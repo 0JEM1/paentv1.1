@@ -81,7 +81,7 @@ export class GameEngine {
   private suddenDeathTriggered = false;
   private roundNumber = 1;
   private resolving = false;
-  private bannerText = 'Welcome to PÃ¦nt';
+  private bannerText = 'Welcome to Pænt';
 
   private classicSubmode: ClassicSubmode = '1v1';
   private classicSelectMode: 'hide' | 'shoot' = 'shoot';
