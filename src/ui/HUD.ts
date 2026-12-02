@@ -119,14 +119,6 @@ export class HUD {
         </div>
         <div class="cust-preview-canvas">
           <div class="vtx-box-stage vtx-style-${styleKey}">
-            <div class="vtx-stickman">
-              <span class="vs-head"></span>
-              <span class="vs-visor"></span>
-              <span class="vs-torso"></span>
-              <span class="vs-leg-l"></span>
-              <span class="vs-leg-r"></span>
-              <span class="vs-arm"></span>
-            </div>
             <div class="vtx-swirl-container">
               <div class="vtx-ring outer"></div>
               <div class="vtx-ring inner"></div>

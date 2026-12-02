@@ -1240,6 +1240,11 @@ export class GameEngine {
       }
 
       if (enemiesAlive.length === 0) {
+        this.arena.triggerKillEffect(
+          this.arena.getSlotPosition(this.classic.selectedTargetSlot ?? 0),
+          this.economy.equippedKillEffect
+        );
+        this.sfx.playSplatter();
         if (this.classicSubmode === 'survival') {
           this.classic.spawnNextSurvivalWave();
           this.renderClassicArena();
